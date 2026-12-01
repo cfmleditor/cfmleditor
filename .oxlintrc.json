@@ -1,0 +1,22 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": [
+		"typescript",
+		"jsdoc"
+	],
+	"categories": {
+		"correctness": "error"
+	},
+	"env": {
+		"node": true
+	},
+	"rules": {
+		"jsdoc/require-param-description": "off",
+		"jsdoc/require-returns-description": "off"
+	},
+	"ignorePatterns": [
+		"out/**",
+		"dist/**",
+		"node_modules/**"
+	]
+}
