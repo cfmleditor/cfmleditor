@@ -1,8 +1,8 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { ExtensionContext, ProgressLocation, window, workspace } from "vscode";
-import { CloseAction, CloseHandlerResult, ErrorAction, ErrorHandlerResult, LanguageClient, LanguageClientOptions, Message, ServerOptions } from "vscode-languageclient/node";
+import { ExtensionContext, LogOutputChannel, ProgressLocation, StatusBarAlignment, StatusBarItem, ThemeColor, Uri, window, workspace } from "vscode";
+import { CloseAction, CloseHandlerResult, ErrorAction, ErrorHandlerResult, LanguageClient, LanguageClientOptions, Message, ServerOptions, State } from "vscode-languageclient/node";
 import { BINARY_NAME, LEGACY_BINARY_NAME, ServerAsset, ServerChoice, assetCandidates, chooseServer, legacyBinaryName, pinnedTag } from "./serverAsset";
 import { installServer, resolveLatestTag } from "./serverDownload";
 
@@ -13,9 +13,115 @@ export { assetCandidates, chooseServer, pinnedTag, tagFromReleaseRedirect } from
 export const supportsNativeLsp = true;
 
 let client: LanguageClient | undefined;
+let outputChannel: LogOutputChannel | undefined;
+let statusBarItem: StatusBarItem | undefined;
+
+type LspStatusKind = "starting" | "running" | "restarting" | "stopped" | "error";
 
 function getConfig() {
 	return workspace.getConfiguration("cfml.lsp");
+}
+
+function expandHome(filePath: string): string {
+	if (filePath === "~") {
+		return os.homedir();
+	}
+	if (filePath.startsWith("~/") || filePath.startsWith("~\\")) {
+		return path.join(os.homedir(), filePath.slice(2));
+	}
+	return filePath;
+}
+
+/**
+ * Matches clif's `log.DefaultCrashPath()` (`os.UserCacheDir()/clif/crash.log`).
+ * @returns absolute path to clif's default crash log on this platform
+ */
+export function defaultCrashLogPath(): string {
+	const platform = os.platform();
+	if (platform === "darwin") {
+		return path.join(os.homedir(), "Library", "Caches", BINARY_NAME, "crash.log");
+	}
+	if (platform === "win32") {
+		const localAppData = process.env.LocalAppData || path.join(os.homedir(), "AppData", "Local");
+		return path.join(localAppData, BINARY_NAME, "crash.log");
+	}
+	const xdgCache = process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache");
+	return path.join(xdgCache, BINARY_NAME, "crash.log");
+}
+
+function configuredLogFile(): string {
+	const raw = getConfig().get<string>("logFile", "").trim();
+	return raw ? expandHome(raw) : "";
+}
+
+function buildServerEnv(): NodeJS.ProcessEnv {
+	const env: NodeJS.ProcessEnv = { ...process.env };
+	const logFile = configuredLogFile();
+	if (logFile) {
+		env.CLIF_LOG = logFile;
+	}
+	const pprof = getConfig().get<string>("pprof", "").trim();
+	if (pprof) {
+		env.CLIF_PPROF = pprof;
+	}
+	return env;
+}
+
+function ensureOutputChannel(context?: ExtensionContext): LogOutputChannel {
+	if (!outputChannel) {
+		outputChannel = window.createOutputChannel("CFML LSP", { log: true });
+		context?.subscriptions.push(outputChannel);
+	}
+	return outputChannel;
+}
+
+function ensureStatusBar(context: ExtensionContext): StatusBarItem {
+	if (!statusBarItem) {
+		statusBarItem = window.createStatusBarItem(StatusBarAlignment.Right, 100);
+		context.subscriptions.push(statusBarItem);
+	}
+	return statusBarItem;
+}
+
+function setStatusBarState(kind: LspStatusKind, detail?: string): void {
+	if (!statusBarItem) {
+		return;
+	}
+
+	switch (kind) {
+		case "starting":
+			statusBarItem.text = "$(sync~spin) CFML LSP";
+			statusBarItem.tooltip = detail ?? "CFML Language Server is starting… (click to show output)";
+			statusBarItem.backgroundColor = undefined;
+			statusBarItem.command = "cfml.showLspOutput";
+			break;
+		case "running":
+			statusBarItem.text = "$(check) CFML LSP";
+			statusBarItem.tooltip = detail ?? "CFML Language Server is running (click to show output)";
+			statusBarItem.backgroundColor = undefined;
+			statusBarItem.command = "cfml.showLspOutput";
+			break;
+		case "restarting":
+			statusBarItem.text = "$(sync~spin) CFML LSP";
+			statusBarItem.tooltip = detail ?? "CFML Language Server is restarting… (click to show output)";
+			statusBarItem.backgroundColor = new ThemeColor("statusBarItem.warningBackground");
+			statusBarItem.command = "cfml.showLspOutput";
+			break;
+		case "stopped":
+			statusBarItem.text = "$(circle-slash) CFML LSP";
+			statusBarItem.tooltip = detail ?? "CFML Language Server is stopped (click to restart)";
+			statusBarItem.backgroundColor = undefined;
+			statusBarItem.command = "cfml.restartLspServer";
+			break;
+		case "error":
+			statusBarItem.text = "$(error) CFML LSP";
+			statusBarItem.tooltip = detail ?? "CFML Language Server failed (click to restart)";
+			statusBarItem.backgroundColor = new ThemeColor("statusBarItem.errorBackground");
+			statusBarItem.command = "cfml.restartLspServer";
+			break;
+	}
+
+	statusBarItem.show();
 }
 
 /**
@@ -341,8 +447,12 @@ export function buildInitializationOptions(): { formatting?: Record<string, unkn
 export async function startLspClient(context: ExtensionContext): Promise<void> {
 	const enabled = getConfig().get<boolean>("enabled", false);
 	if (!enabled) {
+		statusBarItem?.hide();
 		return;
 	}
+
+	ensureStatusBar(context);
+	setStatusBarState("starting");
 
 	let binaryPath: string | undefined;
 	try {
@@ -350,16 +460,22 @@ export async function startLspClient(context: ExtensionContext): Promise<void> {
 	}
 	catch (e: unknown) {
 		const msg = e instanceof Error ? e.message : String(e);
+		setStatusBarState("error", `CFML LSP: failed to get binary: ${msg} (click to retry)`);
 		window.showErrorMessage(`CFML LSP: failed to get binary: ${msg}`);
 		return;
 	}
 
 	if (!binaryPath) {
+		setStatusBarState("error", "CFML LSP: could not resolve binary path (click to retry)");
 		window.showWarningMessage("CFML LSP: could not resolve binary path.");
 		return;
 	}
 
-	const serverOptions: ServerOptions = { command: binaryPath, args: [] };
+	const serverOptions: ServerOptions = {
+		command: binaryPath,
+		args: [],
+		options: { env: buildServerEnv() },
+	};
 	// How many times a server that keeps dying is restarted before the extension
 	// stops and asks. High enough to ride out a crash on a single bad file, low
 	// enough that a server failing on every start does not spin.
@@ -372,6 +488,7 @@ export async function startLspClient(context: ExtensionContext): Promise<void> {
 			{ scheme: "file", language: "cfs" },
 		],
 		initializationOptions: buildInitializationOptions(),
+		outputChannel: ensureOutputChannel(context),
 
 		// The default handler gives up permanently, and the extension offered no
 		// way back: "Server will not be restarted" left reloading the window as
@@ -386,27 +503,47 @@ export async function startLspClient(context: ExtensionContext): Promise<void> {
 					return { action: ErrorAction.Continue };
 				}
 
+				setStatusBarState("error", `CFML LSP error: ${error.message} (click to restart)`);
 				return { action: ErrorAction.Shutdown, message: `CFML LSP: ${error.message}` };
 			},
 			closed: (): CloseHandlerResult => {
 				restarts++;
 
 				if (restarts > maxRestarts) {
+					setStatusBarState("error", "CFML LSP stopped restarting after repeated failures (click to restart)");
 					return {
 						action: CloseAction.DoNotRestart,
 						message: "CFML LSP stopped restarting after repeated failures. Run \u201cCFML: Restart Language Server\u201d to try again.",
 					};
 				}
 
+				setStatusBarState("restarting", `CFML LSP restarting (attempt ${restarts}/${maxRestarts})… (click to show output)`);
 				return { action: CloseAction.Restart };
 			},
 		},
 	};
 
-	client = new LanguageClient("cfmlLsp", "CFML LSP", serverOptions, clientOptions);
+	const nextClient = new LanguageClient("cfmlLsp", "CFML LSP", serverOptions, clientOptions);
+	client = nextClient;
+
+	context.subscriptions.push(nextClient.onDidChangeState((e) => {
+		if (client !== nextClient) {
+			return;
+		}
+		if (e.newState === State.Starting) {
+			setStatusBarState("starting");
+		}
+		else if (e.newState === State.Running) {
+			restarts = 0;
+			setStatusBarState("running");
+		}
+		else if (e.newState === State.Stopped && restarts <= maxRestarts) {
+			setStatusBarState("stopped");
+		}
+	}));
 
 	try {
-		await client.start();
+		await nextClient.start();
 	}
 	catch (e: unknown) {
 		// The one failure nothing used to report. `activate()` wrapped this call
@@ -420,6 +557,7 @@ export async function startLspClient(context: ExtensionContext): Promise<void> {
 		// stop, and holding on to it would make `cfml.restartLspServer` fail
 		// with "Previous start failed" for as long as the window stays open.
 		client = undefined;
+		setStatusBarState("error", `CFML LSP failed to start: ${msg} (click to restart)`);
 		window.showErrorMessage(`CFML LSP: the server failed to start: ${msg}. Run “CFML: Restart Language Server” to try again.`);
 
 		return;
@@ -487,4 +625,29 @@ export async function stopLspClient(): Promise<void> {
 export async function restartLspClient(context: ExtensionContext): Promise<void> {
 	await stopLspClient();
 	await startLspClient(context);
+}
+
+/**
+ * Reveals the CFML LSP output channel.
+ */
+export function showLspOutput(): void {
+	ensureOutputChannel().show(true);
+}
+
+/**
+ * Opens clif's crash log in an editor tab: the configured `cfml.lsp.logFile`
+ * when set and present (since clif directs crash reports there when `CLIF_LOG`
+ * is set), otherwise clif's default `crash.log` in the user cache directory.
+ */
+export async function openLspCrashLog(): Promise<void> {
+	const configured = configuredLogFile();
+	const target = configured && fs.existsSync(configured) ? configured : defaultCrashLogPath();
+
+	if (!fs.existsSync(target)) {
+		void window.showInformationMessage(`CFML LSP crash log does not exist yet: ${target}`);
+		return;
+	}
+
+	const doc = await workspace.openTextDocument(Uri.file(target));
+	await window.showTextDocument(doc, { preview: false });
 }

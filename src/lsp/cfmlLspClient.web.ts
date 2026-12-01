@@ -10,3 +10,10 @@ export const restartLspClient = (): Promise<void> => {
 	void window.showInformationMessage("The native CFML language server is unavailable in the web extension.");
 	return Promise.resolve();
 };
+export const showLspOutput = (): void => {
+	void window.showInformationMessage("The native CFML language server is unavailable in the web extension.");
+};
+export const openLspCrashLog = (): Promise<void> => {
+	void window.showInformationMessage("The native CFML language server is unavailable in the web extension.");
+	return Promise.resolve();
+};

@@ -703,6 +703,29 @@
 					"default": false,
 					"markdownDescription": "Enable opt-in cross-file rename for CFC methods and non-accessor properties in `clif` (also enables `features.rename`).",
 					"scope": "resource"
+				},
+				"cfml.lsp.logFile": {
+					"type": "string",
+					"default": "",
+					"markdownDescription": "Optional file path passed to `clif` as `CLIF_LOG` to mirror server logs and crash reports to disk (supports leading `~/`).",
+					"scope": "machine-overridable"
+				},
+				"cfml.lsp.pprof": {
+					"type": "string",
+					"default": "",
+					"markdownDescription": "Optional loopback address passed to `clif` as `CLIF_PPROF` (for example `127.0.0.1:6060` or `1` for an ephemeral port) to expose live Go `net/http/pprof` profiles.",
+					"scope": "machine-overridable"
+				},
+				"cfmlLsp.trace.server": {
+					"type": "string",
+					"enum": [
+						"off",
+						"messages",
+						"verbose"
+					],
+					"default": "off",
+					"description": "Traces the communication between VS Code and the CFML language server (clif).",
+					"scope": "window"
 				}
 			}
 		},
@@ -776,6 +799,16 @@
 				"command": "cfml.restartLspServer",
 				"category": "CFML",
 				"title": "Restart Language Server"
+			},
+			{
+				"command": "cfml.showLspOutput",
+				"category": "CFML",
+				"title": "Show Language Server Output"
+			},
+			{
+				"command": "cfml.openLspCrashLog",
+				"category": "CFML",
+				"title": "Open Language Server Crash Log"
 			}
 		],
 		"menus": {

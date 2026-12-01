@@ -365,6 +365,14 @@ export async function activate(context: ExtensionContext): Promise<api> {
 		const { restartLspClient } = await import("./lsp/cfmlLspClient");
 		await restartLspClient(context);
 	}));
+	context.subscriptions.push(commands.registerCommand("cfml.showLspOutput", async () => {
+		const { showLspOutput } = await import("./lsp/cfmlLspClient");
+		showLspOutput();
+	}));
+	context.subscriptions.push(commands.registerCommand("cfml.openLspCrashLog", async () => {
+		const { openLspCrashLog } = await import("./lsp/cfmlLspClient");
+		await openLspCrashLog();
+	}));
 
 	syncOwnProviders();
 	context.subscriptions.push({ dispose: () => ownProviders.dispose() });
