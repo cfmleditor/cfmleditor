@@ -2,7 +2,7 @@
 	"name": "cfmleditor",
 	"displayName": "CFML Editor",
 	"description": "CFML Language Editor",
-	"version": "0.7.10",
+	"version": "0.7.11",
 	"clifVersion": "0.8.1",
 	"author": "cfmleditor",
 	"publisher": "cfmleditor",

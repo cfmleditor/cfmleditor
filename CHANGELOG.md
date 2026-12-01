@@ -4,8 +4,12 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.11] - 2026-12-01
+
+- Platform builds now ship clif 0.8.1 (up from 0.7.7). Includes `tree-sitter-cfml` v0.26.46 (~20–26% faster `cfml`/`cfquery` parsing, 10–13% smaller parse tables), native lint rules (`INVALID_SOURCE_CHARACTER`, `UNSCOPED_REQUEST_VARIABLE`, `IF_WITHOUT_BRACES`), `clif lint --rules` / `--no-suppress` audit mode, SonarQube & SARIF reporting improvements, and resolver/formatter fixes.
 - Release builds now check the build attestation of the language server they bundle, not just its checksum: the archive must have been built and attested by clif's release workflow at that tag, on a GitHub-hosted runner. A release whose server fails the check does not build. This is build-time only, so nothing changes in the extension itself.
 - **A downloaded language server is checked against its release's published SHA-256 before anything is unpacked.** clif releases from 0.7.6 publish a `<archive>.sha256` beside every archive. The extension fetches it, hashes the download, and refuses the install on a mismatch, so a corrupted download, a bad mirror or a swapped asset no longer gets as far as being run. A release that should publish a checksum and does not is refused too. A release older than 0.7.6, which has none and which `cfml.lsp.version` can still pin, installs with a warning that it was not verified. The packaging script applies the same check to the server it bundles, and a mismatch fails the build.
+- Upgraded build/lint toolchain to TypeScript 7.0.2 and `oxlint`/`oxlint-tsgolint`, bumped `vscode-languageclient` to 12.0.0, and updated dependencies.
 
 ## [0.7.10] - 2026-11-25
 
