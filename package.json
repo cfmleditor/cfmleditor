@@ -899,7 +899,7 @@
 		"@types/request": "~2.48.7",
 		"@types/semver": "^7.8.0",
 		"@types/tar-stream": "^3.1.5",
-		"@types/vscode": "1.140.0",
+		"@types/vscode": "^1.105.1",
 		"@vscode/test-cli": "^0.0.15",
 		"@vscode/test-electron": "^3.1.0",
 		"@vscode/test-web": "^0.0.81",
