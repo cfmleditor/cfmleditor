@@ -408,9 +408,10 @@ export async function activate(context: ExtensionContext): Promise<api> {
 			void syncOwnCaching();
 		}
 
-		if (supportsNativeLsp && (evt.affectsConfiguration("cfml.format") || evt.affectsConfiguration("cfml.lsp"))) {
-			// The server reads initializationOptions once, at initialize, so a
-			// changed formatting setting only reaches it through a restart.
+		if (supportsNativeLsp && (evt.affectsConfiguration("cfml.format") || evt.affectsConfiguration("cfml.inlayHints") || evt.affectsConfiguration("cfml.lsp"))) {
+			// The server reads initializationOptions once, at initialize, so
+			// changed formatting or inlay hint settings only reach it through a
+			// restart.
 			void (async () => {
 				let restartLspClient: ((context: ExtensionContext) => Promise<void>) | undefined;
 				try {

@@ -4,6 +4,13 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.12] - 2026-12-02
+
+- Platform builds now ship clif 0.8.3 (up from 0.8.1). Includes the full removal of hardcoded regular expressions across the linter, resolver, and formatter in favor of hand-written byte scanners, per-file tag and comment-blanking caching on `FileContext` (~24–40% faster `clif lint` on large projects with 0 added findings), zero-copy CRLF line-break normalization, optional loopback `CLIF_PPROF` HTTP profiling endpoint, and `modernc.org/sqlite` v1.64.0.
+- Added LSP trace, log/pprof settings, a "Show Crash Log" command, and an LSP status bar indicator.
+- Restart the language server automatically when `cfml.inlayHints` settings change, matching `cfml.format` and `cfml.lsp`.
+- Re-enabled automatic OpenVSX publishing on releases.
+
 ## [0.7.11] - 2026-12-01
 
 - Platform builds now ship clif 0.8.1 (up from 0.7.7). Includes `tree-sitter-cfml` v0.26.46 (~20–26% faster `cfml`/`cfquery` parsing, 10–13% smaller parse tables), native lint rules (`INVALID_SOURCE_CHARACTER`, `UNSCOPED_REQUEST_VARIABLE`, `IF_WITHOUT_BRACES`), `clif lint --rules` / `--no-suppress` audit mode, SonarQube & SARIF reporting improvements, and resolver/formatter fixes.
