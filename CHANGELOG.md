@@ -4,6 +4,10 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.13] - 2026-12-03
+
+- Platform builds now ship clif 0.8.4 (up from 0.8.3). Includes `tree-sitter-cfml` v0.26.47 (`<cfinput>` and 14 other CFML tags as void tags, stricter `cfquery` scanner), fixes for hangs/stack overflows/panics and data races across the parser, resolver, formatter, and LSP server, workspace lock release during CodeLens and References scans, bounded 16 MiB MCP line reads, and broad quadratic/cubic performance fixes across the linter, formatter, parser, codemap, and LSP server.
+
 ## [0.7.12] - 2026-12-02
 
 - Platform builds now ship clif 0.8.3 (up from 0.8.1). Includes the full removal of hardcoded regular expressions across the linter, resolver, and formatter in favor of hand-written byte scanners, per-file tag and comment-blanking caching on `FileContext` (~24–40% faster `clif lint` on large projects with 0 added findings), zero-copy CRLF line-break normalization, optional loopback `CLIF_PPROF` HTTP profiling endpoint, and `modernc.org/sqlite` v1.64.0.
