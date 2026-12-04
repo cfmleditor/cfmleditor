@@ -33,7 +33,7 @@ jobs:
       version: ${{ steps.setup-tag.outputs.version }}
       marketplaces: ${{ steps.gate.outputs.marketplaces }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup tag
         id: setup-tag
         run: |
@@ -81,8 +81,8 @@ jobs:
           - label: universal
             target: ''
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
@@ -110,7 +110,7 @@ jobs:
           target=$([ -n "${{ matrix.target }}" ] && echo "--target ${{ matrix.target }}" || echo "")
           npx vsce package $target --out ${{ steps.setup.outputs.packageName }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.setup.outputs.packageName }}
           path: ./${{ steps.setup.outputs.packageName }}
@@ -121,7 +121,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [meta, package]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           pattern: '*.vsix'
@@ -139,7 +139,7 @@ jobs:
           done
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SHA256SUMS
           path: packages/SHA256SUMS.txt
@@ -155,12 +155,12 @@ jobs:
     # version scheme to match, which is a decision, not a default.
     if: needs.meta.outputs.marketplaces == 'true' || inputs.publishMS
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           pattern: '*.vsix'
@@ -183,12 +183,12 @@ jobs:
     needs: [meta, verify]
     if: needs.meta.outputs.marketplaces == 'true' || inputs.publishOVSX
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           pattern: '*.vsix'
@@ -209,13 +209,13 @@ jobs:
     # Every release gets the packages attached, pre-release or not.
     if: github.event_name == 'release' || inputs.publishGH
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           pattern: '*.vsix'
           merge-multiple: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: SHA256SUMS
           path: packages

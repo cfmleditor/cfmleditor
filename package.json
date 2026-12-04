@@ -916,9 +916,10 @@
 		"vscode-uri": "^3.2.0"
 	},
 	"overrides": {
-		"vscode-languageclient": {
-			"minimatch": "^11.0.1"
-		},
+		"@azure/msal-node": "^7.1.0",
+		"cross-spawn": "^7.1.0",
+		"glob": "^14.0.6",
+		"minimatch": "^11.0.8",
 		"mocha": {
 			"diff": "^8.0.3",
 			"serialize-javascript": "^7.0.5"
@@ -954,7 +955,7 @@
 		"fsevents@2.3.3": true,
 		"fsevents@2.3.2": true,
 		"keytar@7.9.0": true,
-		"@vscode/vsce-sign@2.1.0": true,
+		"@vscode/vsce-sign@2.1.1": true,
 		"esbuild@0.28.2": true,
 		"@playwright/browser-chromium@1.64.1": true
 	}
