@@ -4,6 +4,12 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.14] - 2026-12-04
+
+- Platform builds now ship clif 0.8.5 (up from 0.8.4). Fixes HTML character entities (`&amp;`, `&gt;`, `&ndash;`, numeric/hex entities) breaking onto an unindented new line and dropping the following space in the formatter (#201), parallelizes `clif scan` across workers (~2–4× faster), and speeds up `Application.cfc` startup scans on large framework base classes (~2× faster `clif unresolved` indexing).
+- Updated dependency overrides (`cross-spawn`, `@azure/msal-node`, `glob`, `minimatch`) to resolve all 5 Dependabot security alerts (`0 vulnerabilities`).
+- Upgraded GitHub Actions workflows to SHA-pinned Node 24-native actions.
+
 ## [0.7.13] - 2026-12-03
 
 - Platform builds now ship clif 0.8.4 (up from 0.8.3). Includes `tree-sitter-cfml` v0.26.47 (`<cfinput>` and 14 other CFML tags as void tags, stricter `cfquery` scanner), fixes for hangs/stack overflows/panics and data races across the parser, resolver, formatter, and LSP server, workspace lock release during CodeLens and References scans, bounded 16 MiB MCP line reads, and broad quadratic/cubic performance fixes across the linter, formatter, parser, codemap, and LSP server.
