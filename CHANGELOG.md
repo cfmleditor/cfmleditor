@@ -4,6 +4,8 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+- Added a CFML debugger for Adobe ColdFusion: an `attach` debug configuration (type `cfml`) that runs `clif debug --dap`, so breakpoints, stepping, scopes and watches work against a ColdFusion server started with the JDWP agent. It is separate from the language server and needs a clif release that includes `clif debug`. For a project whose `cfmlEngine` is `lucee`, clif proxies the session to Lucee's own Extension Debugger (set `port` and `secret`; Lucee 7.1+ or its Java agent).
+
 ## [0.7.14] - 2026-12-04
 
 - Platform builds now ship clif 0.8.5 (up from 0.8.4). Fixes HTML character entities (`&amp;`, `&gt;`, `&ndash;`, numeric/hex entities) breaking onto an unindented new line and dropping the following space in the formatter (#201), parallelizes `clif scan` across workers (~2–4× faster), and speeds up `Application.cfc` startup scans on large framework base classes (~2× faster `clif unresolved` indexing).
