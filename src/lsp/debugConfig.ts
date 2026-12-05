@@ -70,6 +70,14 @@ export function resolveAttach(config: Partial<CfmlDebugConfig>, folder: string |
 		name: config.name ?? DEFAULT_ATTACH.name,
 	};
 
+	if (config.host !== undefined && typeof config.host !== "string") {
+		return { error: `"host" must be a string, not ${String(config.host)}.` };
+	}
+
+	if (config.cfmlEngine !== undefined && typeof config.cfmlEngine !== "string") {
+		return { error: `"cfmlEngine" must be a string, not ${String(config.cfmlEngine)}.` };
+	}
+
 	if (config.port !== undefined && (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535)) {
 		return { error: `"port" must be a port number, not ${String(config.port)}.` };
 	}
@@ -94,14 +102,17 @@ export const ADAPTER_ARGS = ["debug", "--dap"];
 export function adapterArgs(config: Partial<CfmlDebugConfig>): string[] {
 	const args = [...ADAPTER_ARGS];
 
-	if (config.cfmlEngine) {
+	if (typeof config.cfmlEngine === "string" && config.cfmlEngine.length > 0) {
 		args.push("--engine", config.cfmlEngine);
 	}
 
-	if (config.host !== undefined || config.port !== undefined) {
-		const rawHost = config.host ?? "";
+	const hasHost = typeof config.host === "string";
+	const hasPort = typeof config.port === "number" && Number.isInteger(config.port);
+
+	if (hasHost || hasPort) {
+		const rawHost = hasHost ? config.host! : "";
 		const host = rawHost.includes(":") && !rawHost.startsWith("[") ? `[${rawHost}]` : rawHost;
-		args.push("--connect", `${host}:${config.port ?? ""}`);
+		args.push("--connect", `${host}:${hasPort ? config.port : ""}`);
 	}
 
 	return args;
