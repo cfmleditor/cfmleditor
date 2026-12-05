@@ -51,10 +51,13 @@ describe("CFML debug configuration", function () {
 		assert.deepStrictEqual(adapterArgs({}), ["debug", "--dap"]);
 	});
 
-	it("refuses non-string host or cfmlEngine values", function () {
+	it("refuses non-string host, hostName, or cfmlEngine values", function () {
 		assert.ok("error" in resolveAttach({ host: 127001 as unknown as string }, undefined));
+		assert.ok("error" in resolveAttach({ hostName: 127001 as unknown as string }, undefined));
 		assert.ok("error" in resolveAttach({ cfmlEngine: true as unknown as string }, undefined));
 		assert.deepStrictEqual(adapterArgs({ host: 127001 as unknown as string, cfmlEngine: true as unknown as string }), ["debug", "--dap"]);
+		assert.deepStrictEqual(adapterArgs({ host: "   ", port: 10000 }), ["debug", "--dap", "--connect", ":10000"]);
+		assert.deepStrictEqual(adapterArgs({ hostName: "lucee.local", port: 10000 }), ["debug", "--dap", "--connect", "lucee.local:10000"]);
 	});
 
 	it("hands the host and port to clif, which uses them to reach Lucee's debugger", function () {

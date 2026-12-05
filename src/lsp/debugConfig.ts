@@ -19,6 +19,8 @@ export interface CfmlDebugConfig {
 	name: string;
 	/** ColdFusion's JDWP host, or Lucee's debugger host (`cfmlEngine: lucee`). */
 	host?: string;
+	/** Lucee's spelling of `host`. */
+	hostName?: string;
 	/** The JDWP port (default 5005), or Lucee's debugger port (default 10000). */
 	port?: number;
 	/** Lucee's LUCEE_DAP_SECRET; passed to its debugger as `secret`. */
@@ -74,6 +76,10 @@ export function resolveAttach(config: Partial<CfmlDebugConfig>, folder: string |
 		return { error: `"host" must be a string, not ${String(config.host)}.` };
 	}
 
+	if (config.hostName !== undefined && typeof config.hostName !== "string") {
+		return { error: `"hostName" must be a string, not ${String(config.hostName)}.` };
+	}
+
 	if (config.cfmlEngine !== undefined && typeof config.cfmlEngine !== "string") {
 		return { error: `"cfmlEngine" must be a string, not ${String(config.cfmlEngine)}.` };
 	}
@@ -106,11 +112,12 @@ export function adapterArgs(config: Partial<CfmlDebugConfig>): string[] {
 		args.push("--engine", config.cfmlEngine);
 	}
 
-	const hasHost = typeof config.host === "string";
+	const rawHost =
+		(typeof config.host === "string" ? config.host.trim() : "") ||
+		(typeof config.hostName === "string" ? config.hostName.trim() : "");
 	const hasPort = typeof config.port === "number" && Number.isInteger(config.port);
 
-	if (hasHost || hasPort) {
-		const rawHost = hasHost ? config.host! : "";
+	if (rawHost.length > 0 || hasPort) {
 		const host = rawHost.includes(":") && !rawHost.startsWith("[") ? `[${rawHost}]` : rawHost;
 		args.push("--connect", `${host}:${hasPort ? config.port : ""}`);
 	}
