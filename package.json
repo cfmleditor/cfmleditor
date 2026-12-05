@@ -745,7 +745,7 @@
 		"debuggers": [
 			{
 				"type": "cfml",
-				"label": "CFML (Adobe ColdFusion)",
+				"label": "CFML",
 				"languages": [
 					"cfml",
 					"cfs"
