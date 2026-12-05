@@ -357,6 +357,13 @@ export async function activate(context: ExtensionContext): Promise<api> {
 		void showCodeMapStats();
 	}));
 
+	// The debugger is its own process (`clif debug --dap`), not part of the
+	// language server, so it is registered whether or not cfml.lsp.enabled is on.
+	if (supportsNativeLsp) {
+		const { registerCfmlDebug } = await import("./lsp/cfmlDebug");
+		registerCfmlDebug(context);
+	}
+
 	// The one way back from a server the client has given up on. Without it,
 	// reloading the window was the only cure — and the extension's own providers
 	// stand down while the server is meant to be answering, so the editor has no

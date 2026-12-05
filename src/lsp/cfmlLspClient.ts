@@ -232,6 +232,24 @@ function pathForChoice(choice: ServerChoice, bundled: { path: string; tag: strin
 	return binaryPath;
 }
 
+/**
+ * The clif binary this extension runs: `cfml.lsp.path`, else the bundled,
+ * cached or downloaded copy. The debugger starts the same binary as
+ * `clif debug --dap`.
+ * @param context the extension context
+ * @returns the path, or undefined when none could be had
+ */
+export async function resolveServerBinary(context: ExtensionContext): Promise<string | undefined> {
+	try {
+		return await ensureBinary(context);
+	}
+	catch (e: unknown) {
+		void window.showErrorMessage(`CFML: failed to get the clif binary: ${e instanceof Error ? e.message : String(e)}`);
+
+		return undefined;
+	}
+}
+
 async function ensureBinary(context: ExtensionContext): Promise<string | undefined> {
 	// If user set an explicit path, use it directly
 	const manualPath = getConfig().get<string>("path");

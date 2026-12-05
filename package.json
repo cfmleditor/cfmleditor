@@ -734,6 +734,125 @@
 				"editor.suggest.snippetsPreventQuickSuggestions": false
 			}
 		},
+		"breakpoints": [
+			{
+				"language": "cfml"
+			},
+			{
+				"language": "cfs"
+			}
+		],
+		"debuggers": [
+			{
+				"type": "cfml",
+				"label": "CFML (Adobe ColdFusion)",
+				"languages": [
+					"cfml",
+					"cfs"
+				],
+				"configurationAttributes": {
+					"attach": {
+						"properties": {
+							"host": {
+								"type": "string",
+								"description": "The host running ColdFusion's JDWP agent.",
+								"default": "localhost"
+							},
+							"port": {
+								"type": "number",
+								"description": "The JDWP port (address=... in cfusion/bin/jvm.config).",
+								"default": 5005
+							},
+							"pathMappings": {
+								"type": "array",
+								"description": "Maps the server's template root to this machine's, so breakpoints and the source shown match.",
+								"items": {
+									"type": "object",
+									"properties": {
+										"remoteRoot": {
+											"type": "string",
+											"description": "The template root as the server knows it, e.g. /app inside a container."
+										},
+										"localRoot": {
+											"type": "string",
+											"description": "The same root on this machine, e.g. ${workspaceFolder}."
+										}
+									},
+									"required": [
+										"remoteRoot",
+										"localRoot"
+									]
+								}
+							},
+							"sourceRoots": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Folders searched for a template by its trailing path when no mapping applies. Defaults to the workspace folder."
+							},
+							"suspendAll": {
+								"type": "boolean",
+								"description": "Suspend the whole server on a stop, not only the request that hit the breakpoint.",
+								"default": false
+							},
+							"javaFrames": {
+								"type": "boolean",
+								"description": "Show the runtime's Java frames and let steps stop in them.",
+								"default": false
+							},
+							"allThreads": {
+								"type": "boolean",
+								"description": "List every server thread, not only the stopped ones.",
+								"default": false
+							},
+							"cfmlEngine": {
+								"type": "string",
+								"enum": [
+									"adobe",
+									"lucee"
+								],
+								"description": "Overrides cfmlEngine in .clif.json. Only Adobe ColdFusion can be debugged here; Lucee has its own debugger."
+							}
+						}
+					}
+				},
+				"initialConfigurations": [
+					{
+						"type": "cfml",
+						"request": "attach",
+						"name": "Attach to Adobe ColdFusion",
+						"host": "localhost",
+						"port": 5005,
+						"pathMappings": [
+							{
+								"remoteRoot": "/app",
+								"localRoot": "${workspaceFolder}"
+							}
+						]
+					}
+				],
+				"configurationSnippets": [
+					{
+						"label": "CFML: Attach to Adobe ColdFusion",
+						"description": "Attach to a ColdFusion server running the JDWP agent.",
+						"body": {
+							"type": "cfml",
+							"request": "attach",
+							"name": "Attach to Adobe ColdFusion",
+							"host": "localhost",
+							"port": 5005,
+							"pathMappings": [
+								{
+									"remoteRoot": "${1:/app}",
+									"localRoot": "\\${workspaceFolder}"
+								}
+							]
+						}
+					}
+				]
+			}
+		],
 		"commands": [
 			{
 				"command": "cfml.refreshGlobalDefinitionCache",
