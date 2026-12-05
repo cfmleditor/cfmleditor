@@ -28,7 +28,7 @@ export interface CfmlDebugConfig {
 	suspendAll?: boolean;
 	javaFrames?: boolean;
 	allThreads?: boolean;
-	/** Overrides `cfmlEngine` in `.clif.json`. Only Adobe ColdFusion can be debugged. */
+	/** Overrides `cfmlEngine` in `.clif.json` (`adobe` or `lucee`). */
 	cfmlEngine?: string;
 	[key: string]: unknown;
 }
@@ -57,7 +57,7 @@ export type ResolvedDebugConfig = { config: CfmlDebugConfig } | { error: string 
  */
 export function resolveAttach(config: Partial<CfmlDebugConfig>, folder: string | undefined): ResolvedDebugConfig {
 	if (config.request !== undefined && config.request !== "attach") {
-		return { error: "CFML debugging attaches to a running Adobe ColdFusion server; use \"request\": \"attach\"." };
+		return { error: "CFML debugging attaches to a running ColdFusion or Lucee server; use \"request\": \"attach\"." };
 	}
 
 	// host and port are not defaulted here: the default depends on the engine
@@ -92,9 +92,17 @@ export const ADAPTER_ARGS = ["debug", "--dap"];
  * @param config the resolved configuration
  */
 export function adapterArgs(config: Partial<CfmlDebugConfig>): string[] {
-	if (config.host === undefined && config.port === undefined) {
-		return [...ADAPTER_ARGS];
+	const args = [...ADAPTER_ARGS];
+
+	if (config.cfmlEngine) {
+		args.push("--engine", config.cfmlEngine);
 	}
 
-	return [...ADAPTER_ARGS, "--connect", `${config.host ?? ""}:${config.port ?? ""}`];
+	if (config.host !== undefined || config.port !== undefined) {
+		const rawHost = config.host ?? "";
+		const host = rawHost.includes(":") && !rawHost.startsWith("[") ? `[${rawHost}]` : rawHost;
+		args.push("--connect", `${host}:${config.port ?? ""}`);
+	}
+
+	return args;
 }

@@ -55,5 +55,8 @@ describe("CFML debug configuration", function () {
 		assert.deepStrictEqual(adapterArgs({ host: "cf.test", port: 10000 }), ["debug", "--dap", "--connect", "cf.test:10000"]);
 		assert.deepStrictEqual(adapterArgs({ port: 4000 }), ["debug", "--dap", "--connect", ":4000"]);
 		assert.deepStrictEqual(adapterArgs({ host: "cf.test" }), ["debug", "--dap", "--connect", "cf.test:"]);
+		assert.deepStrictEqual(adapterArgs({ host: "::1", port: 10000 }), ["debug", "--dap", "--connect", "[::1]:10000"]);
+		assert.deepStrictEqual(adapterArgs({ cfmlEngine: "lucee", host: "::1", port: 10000 }), ["debug", "--dap", "--engine", "lucee", "--connect", "[::1]:10000"]);
+		assert.deepStrictEqual(adapterArgs({ cfmlEngine: "lucee" }), ["debug", "--dap", "--engine", "lucee"]);
 	});
 });
