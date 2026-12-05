@@ -1,12 +1,13 @@
 import { CancellationToken, DebugAdapterDescriptor, DebugAdapterDescriptorFactory, DebugAdapterExecutable, DebugConfiguration, DebugConfigurationProvider, DebugSession, ExtensionContext, ProviderResult, WorkspaceFolder, debug, window } from "vscode";
-import { ADAPTER_ARGS, DEBUG_TYPE, DEFAULT_ATTACH, resolveAttach } from "./debugConfig";
+import { DEBUG_TYPE, DEFAULT_ATTACH, adapterArgs, resolveAttach } from "./debugConfig";
 import { resolveServerBinary } from "./cfmlLspClient";
 
 /**
  * Registers the CFML debugger: clif's Debug Adapter Protocol server, run as
  * `clif debug --dap` and spoken to over stdio, separate from the language
  * server. It attaches to an Adobe ColdFusion server's JDWP port; the adapter
- * itself refuses another engine (`cfmlEngine` in `.clif.json`, or detected).
+ * itself decides by engine (`cfmlEngine` in `.clif.json`): Adobe ColdFusion is
+ * debugged by clif, Lucee through clif proxying Lucee's own Extension Debugger.
  * @param context the extension context
  */
 export function registerCfmlDebug(context: ExtensionContext): void {
@@ -49,6 +50,6 @@ class CfmlDebugAdapterFactory implements DebugAdapterDescriptorFactory {
 		// workspace folder, not wherever the editor was started.
 		const cwd = session.workspaceFolder?.uri.fsPath;
 
-		return new DebugAdapterExecutable(binary, ADAPTER_ARGS, cwd ? { cwd } : undefined);
+		return new DebugAdapterExecutable(binary, adapterArgs(session.configuration), cwd ? { cwd } : undefined);
 	}
 }

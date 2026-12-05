@@ -17,8 +17,12 @@ export interface CfmlDebugConfig {
 	type: string;
 	request: string;
 	name: string;
+	/** ColdFusion's JDWP host, or Lucee's debugger host (`cfmlEngine: lucee`). */
 	host?: string;
+	/** The JDWP port (default 5005), or Lucee's debugger port (default 10000). */
 	port?: number;
+	/** Lucee's LUCEE_DAP_SECRET; passed to its debugger as `secret`. */
+	secret?: string;
 	pathMappings?: CfmlPathMapping[];
 	sourceRoots?: string[];
 	suspendAll?: boolean;
@@ -56,17 +60,17 @@ export function resolveAttach(config: Partial<CfmlDebugConfig>, folder: string |
 		return { error: "CFML debugging attaches to a running Adobe ColdFusion server; use \"request\": \"attach\"." };
 	}
 
+	// host and port are not defaulted here: the default depends on the engine
+	// (Adobe's JDWP agent is 5005, Lucee's debugger 10000), which clif knows
+	// from .clif.json and fills in itself.
 	const out: CfmlDebugConfig = {
 		...config,
 		type: DEBUG_TYPE,
 		request: "attach",
 		name: config.name ?? DEFAULT_ATTACH.name,
-		host: config.host ?? "localhost",
-		port: config.port ?? 5005,
 	};
 
-	const port = out.port as number;
-	if (!Number.isInteger(port) || port < 1 || port > 65535) {
+	if (config.port !== undefined && (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535)) {
 		return { error: `"port" must be a port number, not ${String(config.port)}.` };
 	}
 
@@ -79,3 +83,18 @@ export function resolveAttach(config: Partial<CfmlDebugConfig>, folder: string |
 
 /** The arguments that start the adapter. */
 export const ADAPTER_ARGS = ["debug", "--dap"];
+
+/**
+ * The arguments for a session. When the configuration names a host or port they
+ * go as `--connect`, which clif uses to reach Lucee's own debugger (clif
+ * proxies it, for a project whose `cfmlEngine` is `lucee`) and ignores for
+ * Adobe ColdFusion, whose attach request carries them.
+ * @param config the resolved configuration
+ */
+export function adapterArgs(config: Partial<CfmlDebugConfig>): string[] {
+	if (config.host === undefined && config.port === undefined) {
+		return [...ADAPTER_ARGS];
+	}
+
+	return [...ADAPTER_ARGS, "--connect", `${config.host ?? ""}:${config.port ?? ""}`];
+}

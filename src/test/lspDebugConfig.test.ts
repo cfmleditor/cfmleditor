@@ -1,15 +1,15 @@
 import * as assert from "assert";
 
-import { ADAPTER_ARGS, DEBUG_TYPE, resolveAttach } from "../lsp/debugConfig";
+import { ADAPTER_ARGS, DEBUG_TYPE, adapterArgs, resolveAttach } from "../lsp/debugConfig";
 
 describe("CFML debug configuration", function () {
-	it("fills in an empty configuration as an attach to localhost:5005", function () {
+	it("fills in an empty configuration as an attach, leaving host and port to clif", function () {
 		const r = resolveAttach({}, "/work/app");
 		assert.ok("config" in r);
 		assert.strictEqual(r.config.type, DEBUG_TYPE);
 		assert.strictEqual(r.config.request, "attach");
-		assert.strictEqual(r.config.host, "localhost");
-		assert.strictEqual(r.config.port, 5005);
+		assert.strictEqual(r.config.host, undefined);
+		assert.strictEqual(r.config.port, undefined);
 	});
 
 	it("searches the workspace folder for templates when nothing is mapped", function () {
@@ -48,5 +48,12 @@ describe("CFML debug configuration", function () {
 
 	it("starts the adapter as clif debug --dap", function () {
 		assert.deepStrictEqual(ADAPTER_ARGS, ["debug", "--dap"]);
+		assert.deepStrictEqual(adapterArgs({}), ["debug", "--dap"]);
+	});
+
+	it("hands the host and port to clif, which uses them to reach Lucee's debugger", function () {
+		assert.deepStrictEqual(adapterArgs({ host: "cf.test", port: 10000 }), ["debug", "--dap", "--connect", "cf.test:10000"]);
+		assert.deepStrictEqual(adapterArgs({ port: 4000 }), ["debug", "--dap", "--connect", ":4000"]);
+		assert.deepStrictEqual(adapterArgs({ host: "cf.test" }), ["debug", "--dap", "--connect", "cf.test:"]);
 	});
 });
