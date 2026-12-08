@@ -4,6 +4,10 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-08
+
+- Platform builds now ship clif 0.9.1 (up from 0.9.0). Adds `@CFLintIgnore UNRESOLVED` inline suppression support across `clif unresolved`, editor diagnostics, `clif check`, and MCP `find_unresolved_calls`, plus the new opt-in native `UNRESOLVED` lint rule.
+
 ## [0.8.0] - 2026-12-08
 
 - Platform builds now ship clif 0.9.0 (up from 0.8.5). Includes the new CFML runtime debugger (`clif debug` / DAP / MCP `--allow-debug`) with full CFML expression evaluation, hit-count breakpoints, logpoints, function & data breakpoints, structured exception info, typed `set` values, `.clif.json` `cfmlEngine` / `debugger` configuration, and the new native lint rule `CLOSURE_IN_TAG_CODE`.
