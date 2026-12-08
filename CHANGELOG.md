@@ -4,7 +4,10 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
-- Added a CFML debugger for Adobe ColdFusion: an `attach` debug configuration (type `cfml`) that runs `clif debug --dap`, so breakpoints, stepping, scopes and watches work against a ColdFusion server started with the JDWP agent. It is separate from the language server and needs a clif release that includes `clif debug`. For a project whose `cfmlEngine` is `lucee`, clif proxies the session to Lucee's own Extension Debugger (set `port` and `secret`; Lucee 7.1+ or its Java agent).
+## [0.8.0] - 2026-12-08
+
+- Platform builds now ship clif 0.9.0 (up from 0.8.5). Includes the new CFML runtime debugger (`clif debug` / DAP / MCP `--allow-debug`) with full CFML expression evaluation, hit-count breakpoints, logpoints, function & data breakpoints, structured exception info, typed `set` values, `.clif.json` `cfmlEngine` / `debugger` configuration, and the new native lint rule `CLOSURE_IN_TAG_CODE`.
+- Added a CFML debugger for Adobe ColdFusion and Lucee (7.1+): an `attach` debug configuration (type `cfml`) that runs `clif debug --dap`, so breakpoints, stepping, scopes, expressions, hit counts, logpoints, function breakpoints, and watches work against Adobe ColdFusion (JDWP) or Lucee (via `clif`'s DAP proxy to Lucee's Extension Debugger). Supports `host`/`hostName`, IPv6 bracketing, and `--engine` overrides.
 
 ## [0.7.14] - 2026-12-04
 
