@@ -83,10 +83,21 @@ export function sha256OfFile(file: string): Promise<string> {
 	return new Promise((resolve, reject) => {
 		const hash = crypto.createHash("sha256");
 		const input = fs.createReadStream(file);
+		let digest: string | undefined;
 
 		input.on("error", reject);
 		input.on("data", chunk => hash.update(chunk));
-		input.on("end", () => resolve(hash.digest("hex")));
+		input.on("end", () => {
+			digest = hash.digest("hex");
+		});
+		// Resolve on `close` rather than `end` so the file descriptor is closed
+		// before the caller removes the file (on Windows, unlinking a file with
+		// an open handle leaves it in a delete-pending state).
+		input.on("close", () => {
+			if (digest !== undefined) {
+				resolve(digest);
+			}
+		});
 	});
 }
 
