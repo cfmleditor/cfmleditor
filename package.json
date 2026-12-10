@@ -726,9 +726,33 @@
 					"default": "off",
 					"description": "Traces the communication between VS Code and the CFML language server (clif).",
 					"scope": "window"
+				},
+				"cfml.mcp.enabled": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "Automatically register `clif mcp` with VS Code's MCP provider API so AI assistants can query the CFML workspace.",
+					"scope": "window"
+				},
+				"cfml.mcp.allowLint": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "Pass `--allow-lint` to `clif mcp` so AI assistants can run lint checks.",
+					"scope": "window"
+				},
+				"cfml.mcp.allowDebug": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Pass `--allow-debug` to `clif mcp` so AI assistants can attach the CFML runtime debugger.",
+					"scope": "window"
 				}
 			}
 		},
+		"mcpServerDefinitionProviders": [
+			{
+				"id": "cfmleditor.clifMcp",
+				"label": "CFML (clif)"
+			}
+		],
 		"configurationDefaults": {
 			"[cfml]": {
 				"editor.suggest.snippetsPreventQuickSuggestions": false

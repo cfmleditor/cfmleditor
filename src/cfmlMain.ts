@@ -347,11 +347,14 @@ export async function activate(context: ExtensionContext): Promise<api> {
 		void showCodeMapStats();
 	}));
 
-	// The debugger is its own process (`clif debug --dap`), not part of the
-	// language server, so it is registered whether or not cfml.lsp.enabled is on.
+	// The debugger and MCP provider are their own processes (`clif debug --dap`
+	// and `clif mcp`), not part of the language server, so both are registered
+	// whether or not cfml.lsp.enabled is on.
 	if (supportsNativeLsp) {
 		const { registerCfmlDebug } = await import("./lsp/cfmlDebug");
 		registerCfmlDebug(context);
+		const { registerCfmlMcp } = await import("./lsp/cfmlMcp");
+		registerCfmlMcp(context);
 	}
 
 	// The one way back from a server the client has given up on. Without it,
