@@ -39,19 +39,9 @@ export const UNWANTED_EXTENSIONS: string[] = [
 	"trst.cfml-comment-tags",
 ];
 
-const DOCUMENT_SELECTOR = [
-	{
-		language: LANGUAGE_ID,
-		scheme: "file",
-	},
-	{
-		language: LANGUAGE_CFS_ID,
-		scheme: "file",
-	},
-	{
-		language: LANGUAGE_ID,
-		scheme: "untitled",
-	},
+export const DOCUMENT_SELECTOR = [
+	{ language: LANGUAGE_ID },
+	{ language: LANGUAGE_CFS_ID },
 ] satisfies DocumentSelector;
 
 export let extensionContext: ExtensionContext;
@@ -96,7 +86,7 @@ function registerOwnProviders(): Disposable[] {
 		languages.registerHoverProvider(DOCUMENT_SELECTOR, new CFMLHoverProvider()),
 		registerOutlineProvider(),
 		languages.registerSignatureHelpProvider(DOCUMENT_SELECTOR, new CFMLSignatureHelpProvider(), "(", ","),
-		languages.registerInlayHintsProvider([...DOCUMENT_SELECTOR, { language: LANGUAGE_CFS_ID, scheme: "untitled" }], new ParameterInlayHintsProvider()),
+		languages.registerInlayHintsProvider(DOCUMENT_SELECTOR, new ParameterInlayHintsProvider()),
 		languages.registerDocumentLinkProvider(DOCUMENT_SELECTOR, new CFMLDocumentLinkProvider()),
 		languages.registerWorkspaceSymbolProvider(new CFMLWorkspaceSymbolProvider()),
 		languages.registerCompletionItemProvider(DOCUMENT_SELECTOR, new CFMLCompletionItemProvider(), "."),
