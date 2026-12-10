@@ -2,9 +2,11 @@
 
 All notable changes to the CFML extension will be documented in this file.
 
-## [Unreleased]
+## [0.8.2] - 2026-12-10
 
-- Support virtual file systems (such as SSH FS `ssh://` and untitled CFScript buffers) by removing the `file`/`untitled` scheme restriction from built-in and LSP document selectors (#207).
+- Platform builds now ship clif 0.9.2 (up from 0.9.1). Adds `textDocument/inlineValue` (live inline variable values while stopped at a debugger breakpoint), default framework routing presets (`coldbox`, `fw1`, `wheels`) and declarative HTTP route scanning (`Router.cfc`, Taffy `@taffy_uri`, native CFML REST), `workspace/willRenameFiles` refactoring for `.cfc`/`.cfm`/`.cfml` moves and renames, opt-in security lint rules (`XSS_UNESCAPED_OUTPUT`, `OPEN_REDIRECT_CFLOCATION`, `COMMAND_INJECTION_CFEXECUTE`, `PATH_TRAVERSAL_FILE_OP`, `WEAK_CRYPTO_HASH`), and Windows path/URI handling fixes.
+- Automatically registers `clif mcp` with VS Code's MCP provider API (`cfmleditor.clifMcp`), configurable via `cfml.mcp.enabled`, `cfml.mcp.allowLint`, and `cfml.mcp.allowDebug` (#208).
+- Support virtual file systems (such as SSH FS `ssh://` and untitled CFScript buffers) by removing the `file`/`untitled` scheme restriction from built-in and LSP document selectors (#207, #209).
 
 ## [0.8.1] - 2026-12-08
 
