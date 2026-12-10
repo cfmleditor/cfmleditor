@@ -1078,14 +1078,14 @@
 		"@types/request": "~2.48.7",
 		"@types/semver": "^7.8.0",
 		"@types/tar-stream": "^3.1.5",
-		"@types/vscode": "^1.105.1",
-		"@vscode/test-cli": "^0.0.15",
+		"@types/vscode": "^1.146.0",
+		"@vscode/test-cli": "^0.0.16",
 		"@vscode/test-electron": "^3.1.0",
 		"@vscode/test-web": "^0.0.81",
 		"@vscode/vsce": "^4.1.1",
 		"esbuild": "^0.28.2",
 		"ovsx": "^1.4.0",
-		"oxlint": "^1.96.0",
+		"oxlint": "^1.97.0",
 		"oxlint-tsgolint": "^7.0.2009",
 		"rimraf": "^6.1.4",
 		"source-map-support": "^0.5.21",
@@ -1094,7 +1094,7 @@
 		"typescript": "^7.0.2",
 		"util": "^0.12.5",
 		"vscode-oniguruma": "^2.0.1",
-		"vscode-textmate": "^9.4.0"
+		"vscode-textmate": "^9.4.1"
 	},
 	"allowScripts": {
 		"fsevents@2.3.3": true,
