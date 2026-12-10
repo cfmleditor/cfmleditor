@@ -4,6 +4,8 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+- Support virtual file systems (such as SSH FS `ssh://` and untitled CFScript buffers) by removing the `file`/`untitled` scheme restriction from built-in and LSP document selectors (#207).
+
 ## [0.8.1] - 2026-12-08
 
 - Platform builds now ship clif 0.9.1 (up from 0.9.0). Adds `@CFLintIgnore UNRESOLVED` inline suppression support across `clif unresolved`, editor diagnostics, `clif check`, and MCP `find_unresolved_calls`, plus the new opt-in native `UNRESOLVED` lint rule.

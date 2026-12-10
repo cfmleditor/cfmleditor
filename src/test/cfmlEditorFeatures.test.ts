@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { commands, CompletionItemKind, CompletionList, ConfigurationTarget, DefinitionLink, Disposable, DocumentSymbol, extensions, Hover, InlayHint, InlayHintKind, MarkdownString, Position, Range, Selection, SignatureHelp, Uri, window, workspace } from "vscode";
+import { commands, CompletionItemKind, CompletionList, ConfigurationTarget, DefinitionLink, Disposable, DocumentSymbol, EventEmitter, extensions, FileChangeEvent, FileSystemProvider, FileType, Hover, InlayHint, InlayHintKind, MarkdownString, Position, Range, Selection, SignatureHelp, Uri, window, workspace } from "vscode";
 import { parseDocBlock } from "../entities/docblock";
 import { matchAutoCloseTag } from "../features/autoCloseTagMatch";
 import { detectUntitledLanguage } from "../features/untitledLanguageDetection";
@@ -567,6 +567,54 @@ describe("CFML editor features", function () {
 		}
 		finally {
 			await outline.update(key, previous, ConfigurationTarget.Global);
+		}
+	});
+
+	it("provides hover, completion, and unrestricted LSP document selectors for virtual file systems (e.g. ssh://)", async function () {
+		const content = Buffer.from("<cfset result = arrayAppend([], 1)>\n<cfset arrayApp", "utf8");
+		const emitter = new EventEmitter<FileChangeEvent[]>();
+		const provider: FileSystemProvider = {
+			onDidChangeFile: emitter.event,
+			watch: () => new Disposable(() => {}),
+			stat: () => ({ type: FileType.File, ctime: 0, mtime: 0, size: content.byteLength }),
+			readDirectory: () => [],
+			createDirectory: () => {},
+			readFile: () => content,
+			writeFile: () => {},
+			delete: () => {},
+			rename: () => {},
+		};
+		const registration = workspace.registerFileSystemProvider("ssh", provider, { isReadonly: true });
+		try {
+			const uri = Uri.parse("ssh://remote-host/app/sample.cfm");
+			const document = await workspace.openTextDocument(uri);
+			assert.strictEqual(document.uri.scheme, "ssh");
+			assert.strictEqual(document.languageId, "cfml");
+
+			const hovers = await commands.executeCommand<Hover[]>(
+				"vscode.executeHoverProvider",
+				document.uri,
+				new Position(0, "<cfset result = array".length),
+			);
+			const hoverText = hovers.flatMap(hover => hover.contents.map(item => typeof item === "string" ? item : item.value)).join("\n");
+			assert.match(hoverText, /arrayAppend/i);
+
+			const completions = await commands.executeCommand<CompletionList>(
+				"vscode.executeCompletionItemProvider",
+				document.uri,
+				new Position(1, "<cfset arrayApp".length),
+			);
+			assert.ok(completions.items.some(item => (typeof item.label === "string" ? item.label : item.label.label).toLowerCase() === "arrayappend"));
+
+			const { LSP_DOCUMENT_SELECTOR } = await import("../lsp/cfmlLspClient");
+			assert.deepStrictEqual(LSP_DOCUMENT_SELECTOR, [
+				{ language: "cfml" },
+				{ language: "cfs" },
+			]);
+		}
+		finally {
+			registration.dispose();
+			emitter.dispose();
 		}
 	});
 });

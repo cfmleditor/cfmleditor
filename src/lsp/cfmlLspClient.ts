@@ -458,6 +458,11 @@ export function buildInitializationOptions(): { formatting?: Record<string, unkn
 	return Object.keys(out).length > 0 ? out : undefined;
 }
 
+export const LSP_DOCUMENT_SELECTOR: NonNullable<LanguageClientOptions["documentSelector"]> = [
+	{ language: "cfml" },
+	{ language: "cfs" },
+];
+
 /**
  *
  * @param context
@@ -501,10 +506,7 @@ export async function startLspClient(context: ExtensionContext): Promise<void> {
 	let restarts = 0;
 
 	const clientOptions: LanguageClientOptions = {
-		documentSelector: [
-			{ scheme: "file", language: "cfml" },
-			{ scheme: "file", language: "cfs" },
-		],
+		documentSelector: LSP_DOCUMENT_SELECTOR,
 		initializationOptions: buildInitializationOptions(),
 		outputChannel: ensureOutputChannel(context),
 
