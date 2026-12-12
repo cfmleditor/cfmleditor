@@ -279,17 +279,40 @@ describe("LSP server download", function () {
 				assert.deepStrictEqual(asked, [url(clif), sumUrl(clif)]);
 			});
 
-			it("installs a release from before checksums existed, and says it was not verified", async function () {
+			it("checks the exact entry in a legacy release manifest before extracting", async function () {
 				const tag = "v0.7.5";
-				const { request } = fakeRequest({ [url(clif, tag)]: { status: 200, body: await tarGz({ clif: "old server" }) } });
+				const archive = await tarGz({ clif: "old server" });
+				const manifest = `${RELEASES}/download/${tag}/checksums.txt`;
+				const { request, asked } = fakeRequest({
+					[url(clif, tag)]: { status: 200, body: archive },
+					[manifest]: { status: 200, body: Buffer.from(`${"0".repeat(64)}  ${legacy.name}\r\n${sha256(archive)}  ${clif.name}\r\n`) },
+				});
 				const versionDir = path.join(dir, tag);
-				const warnings: string[] = [];
 
-				await installServer({ ...options(versionDir, request, [clif], tag), onWarning: message => warnings.push(message) });
+				await installServer(options(versionDir, request, [clif], tag));
 
+				assert.deepStrictEqual(asked, [url(clif, tag), sumUrl(clif, tag), manifest]);
 				assert.strictEqual(fs.readFileSync(path.join(versionDir, "clif"), "utf8"), "old server");
-				assert.strictEqual(warnings.length, 1);
-				assert.match(warnings[0], /was not verified/);
+			});
+
+			it("rejects legacy downloads without a unique matching digest and cleans up", async function () {
+				const tag = "v0.7.5";
+				const archive = await tarGz({ clif: "server" });
+				const digest = sha256(archive);
+				const entry = `${digest}  ${clif.name}\n`;
+				const manifest = `${RELEASES}/download/${tag}/checksums.txt`;
+				const versionDir = path.join(dir, tag);
+
+				for (const text of [undefined, digest, `${digest}  other-${clif.name}`, entry + entry, `${"0".repeat(64)}  ${clif.name}`]) {
+					const { request, asked } = fakeRequest({
+						[url(clif, tag)]: { status: 200, body: archive },
+						[manifest]: text === undefined ? { status: 404 } : { status: 200, body: Buffer.from(text) },
+					});
+
+					await assert.rejects(installServer(options(versionDir, request, [clif, legacy], tag)), /checksum/i);
+					assert.deepStrictEqual(fs.readdirSync(versionDir), []);
+					assert.ok(!asked.includes(url(legacy, tag)));
+				}
 			});
 
 			it("still checks a checksum that an old release does publish", async function () {
@@ -300,15 +323,6 @@ describe("LSP server download", function () {
 				});
 
 				await assert.rejects(installServer(options(path.join(dir, tag), request, [clif], tag)), /does not match/);
-			});
-
-			it("does not warn when it did verify", async function () {
-				const { request } = fakeRequest(publish(clif, await tarGz({ clif: "server" })));
-				const warnings: string[] = [];
-
-				await installServer({ ...options(path.join(dir, "v"), request, [clif]), onWarning: message => warnings.push(message) });
-
-				assert.deepStrictEqual(warnings, []);
 			});
 
 			it("refuses a checksum that is for another archive", async function () {
