@@ -14,9 +14,9 @@ import { coerce, gte } from "semver";
 
 /**
  * The first release that publishes a `<archive>.sha256` beside every archive.
- * Nothing earlier has one to check against.
+ * Earlier releases can publish a shared checksums.txt instead.
  */
-export const CHECKSUMS_PUBLISHED_FROM = "0.7.6";
+export const SIDECARS_PUBLISHED_FROM = "0.7.6";
 
 /** Why a downloaded archive could not be trusted. */
 export class ChecksumError extends Error {
@@ -27,20 +27,14 @@ export class ChecksumError extends Error {
 }
 
 /**
- * Whether a release must have a published checksum to be installed.
- *
- * A release from before they were published has none to check, and `cfml.lsp.version`
- * can still pin one, so it installs with a warning. From the first that publishes
- * them on, a missing checksum is an error: skipping the check quietly there would
- * let anyone who can remove the file make the check disappear. A tag that is not a
- * version at all is treated as one that must have one.
- * @param tag the release tag, e.g. `v0.7.7`
- * @returns true when the archive cannot be installed without a published checksum
+ * Newer releases must provide the individual checksum even if a manifest exists.
+ * @param tag the release tag
+ * @returns whether only an individual checksum is accepted
  */
-export function checksumRequired(tag: string): boolean {
+export function sidecarRequired(tag: string): boolean {
 	const version = coerce(tag);
 
-	return version === null || gte(version, CHECKSUMS_PUBLISHED_FROM);
+	return version === null || gte(version, SIDECARS_PUBLISHED_FROM);
 }
 
 /**
@@ -127,28 +121,46 @@ export interface VerifyArchiveOptions {
 	archivePath: string;
 	/** The contents of the archive's `.sha256` file, or undefined when the release has none. */
 	checksumText: string | undefined;
-	/** Told when an archive is accepted without a checksum. */
-	warn: (message: string) => void;
+	/** Fetch the shared checksums.txt only for older releases missing an individual checksum. */
+	loadManifest: () => Promise<string | undefined>;
 }
 
 /**
- * Applies the rules: a checksum that is there must match, and one that is not there
- * is an error unless the release predates them.
- * @param options the archive and what its release published
- * @throws {ChecksumError} on a mismatch, or on a missing checksum the release should have
+ * Require exactly one named checksum in the shared release manifest.
+ * @param manifest contents of checksums.txt
+ * @param assetName exact archive name
+ * @returns the matching sha256sum line
  */
-export async function verifyArchive(options: VerifyArchiveOptions): Promise<void> {
-	const { tag, assetName, archivePath, checksumText, warn } = options;
+function manifestEntry(manifest: string, assetName: string): string {
+	const matches = manifest.split(/\r?\n/).filter(line => {
+		const fields = /^\S+[ \t]+\*?(.+)$/.exec(line.trim());
 
-	if (checksumText === undefined) {
-		if (checksumRequired(tag)) {
-			throw new ChecksumError(`${tag} publishes no checksum for ${assetName}, so it cannot be verified`);
-		}
+		return fields?.[1] === assetName;
+	});
 
-		warn(`${assetName} was not verified: ${tag} is older than ${CHECKSUMS_PUBLISHED_FROM}, the first release to publish checksums`);
-
-		return;
+	if (matches.length !== 1) {
+		throw new ChecksumError(`Expected one checksum for ${assetName} in checksums.txt, found ${matches.length}`);
 	}
 
-	await verifyChecksum(archivePath, checksumText, assetName);
+	return matches[0];
+}
+
+/**
+ * Verify the archive before extraction, including downloads pinned to legacy releases.
+ * @param options the archive and what its release published
+ * @throws {ChecksumError} when the checksum is unavailable or does not match
+ */
+export async function verifyArchive(options: VerifyArchiveOptions): Promise<void> {
+	const { tag, assetName, archivePath, checksumText, loadManifest } = options;
+
+	if (checksumText !== undefined) {
+		return verifyChecksum(archivePath, checksumText, assetName);
+	}
+
+	const manifest = sidecarRequired(tag) ? undefined : await loadManifest();
+	if (manifest === undefined) {
+		throw new ChecksumError(`${tag} publishes no checksum for ${assetName}, so it cannot be verified`);
+	}
+
+	await verifyChecksum(archivePath, manifestEntry(manifest, assetName), assetName);
 }

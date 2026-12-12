@@ -156,8 +156,6 @@ export interface InstallServerOptions {
 	binaryName: string;
 	/** Told what is happening, for display. */
 	onProgress?: (message: string) => void;
-	/** Told when an archive is accepted without a checksum, because its release predates them. */
-	onWarning?: (message: string) => void;
 	/** How to make requests, which tests replace. */
 	request?: RequestFollowingRedirects;
 	/** Where release assets are downloaded from, which tests replace. */
@@ -174,7 +172,6 @@ export interface InstallServerOptions {
 export async function installServer(options: InstallServerOptions): Promise<void> {
 	const { tag, assets, versionDir, binaryName } = options;
 	const report = options.onProgress ?? (() => undefined);
-	const warn = options.onWarning ?? (() => undefined);
 	const releasesUrl = options.releasesUrl ?? RELEASES_URL;
 	const platform = options.platform ?? os.platform();
 
@@ -198,7 +195,10 @@ export async function installServer(options: InstallServerOptions): Promise<void
 			// a ChecksumError, so neither sends the install on to the next candidate.
 			report("Verifying...");
 			const checksumText = await fetchSmallText(`${assetUrl}.sha256`, options.request);
-			await verifyArchive({ tag, assetName, archivePath, checksumText, warn });
+			await verifyArchive({
+				tag, assetName, archivePath, checksumText,
+				loadManifest: () => fetchSmallText(`${releasesUrl}/download/${tag}/checksums.txt`, options.request),
+			});
 
 			report("Extracting...");
 			await extractServerAsset(archivePath, versionDir, asset.binary, binaryName);
