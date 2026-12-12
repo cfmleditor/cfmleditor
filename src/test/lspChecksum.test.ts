@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { CHECKSUMS_PUBLISHED_FROM, ChecksumError, checksumRequired, parseChecksumFile, sha256OfFile, verifyArchive, verifyChecksum } from "../lsp/checksum";
+import { SIDECARS_PUBLISHED_FROM, ChecksumError, sidecarRequired, parseChecksumFile, sha256OfFile, verifyArchive, verifyChecksum } from "../lsp/checksum";
 
 // SHA-256 of "abc", from FIPS 180-2
 const ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -22,29 +22,29 @@ describe("LSP checksums", function () {
 		fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 	});
 
-	describe("which releases need a checksum", function () {
+	describe("which releases need individual checksum files", function () {
 		it("needs one from the first release that publishes them", function () {
-			assert.strictEqual(CHECKSUMS_PUBLISHED_FROM, "0.7.6");
-			assert.strictEqual(checksumRequired("v0.7.6"), true);
-			assert.strictEqual(checksumRequired("v0.7.7"), true);
-			assert.strictEqual(checksumRequired("v0.10.0"), true);
-			assert.strictEqual(checksumRequired("v1.0.0"), true);
+			assert.strictEqual(SIDECARS_PUBLISHED_FROM, "0.7.6");
+			assert.strictEqual(sidecarRequired("v0.7.6"), true);
+			assert.strictEqual(sidecarRequired("v0.7.7"), true);
+			assert.strictEqual(sidecarRequired("v0.10.0"), true);
+			assert.strictEqual(sidecarRequired("v1.0.0"), true);
 		});
 
 		it("does not need one before that", function () {
-			assert.strictEqual(checksumRequired("v0.7.5"), false);
-			assert.strictEqual(checksumRequired("v0.7.0"), false);
-			assert.strictEqual(checksumRequired("v0.6.99"), false);
+			assert.strictEqual(sidecarRequired("v0.7.5"), false);
+			assert.strictEqual(sidecarRequired("v0.7.0"), false);
+			assert.strictEqual(sidecarRequired("v0.6.99"), false);
 		});
 
 		it("compares versions as numbers, not as text", function () {
-			assert.strictEqual(checksumRequired("v0.10.0"), true);
-			assert.strictEqual(checksumRequired("v0.7.10"), true);
+			assert.strictEqual(sidecarRequired("v0.10.0"), true);
+			assert.strictEqual(sidecarRequired("v0.7.10"), true);
 		});
 
 		it("needs one for a tag that is not a version, rather than skipping the check", function () {
-			assert.strictEqual(checksumRequired("nightly"), true);
-			assert.strictEqual(checksumRequired(""), true);
+			assert.strictEqual(sidecarRequired("nightly"), true);
+			assert.strictEqual(sidecarRequired(""), true);
 		});
 	});
 
@@ -126,13 +126,10 @@ describe("LSP checksums", function () {
 
 		it("checks a checksum that is there, for any release", async function () {
 			for (const tag of ["v0.7.7", "v0.7.5"]) {
-				const warnings: string[] = [];
-
-				await verifyArchive({ tag, assetName: name, archivePath: file, checksumText: `${ABC}  ${name}\n`, warn: m => warnings.push(m) });
-				assert.strictEqual(warnings.length, 0, tag);
+				await verifyArchive({ tag, assetName: name, archivePath: file, checksumText: `${ABC}  ${name}\n`, loadManifest: async () => assert.fail("unexpected manifest lookup") });
 
 				await assert.rejects(
-					verifyArchive({ tag, assetName: name, archivePath: file, checksumText: `${"0".repeat(64)}  ${name}\n`, warn: m => warnings.push(m) }),
+					verifyArchive({ tag, assetName: name, archivePath: file, checksumText: `${"0".repeat(64)}  ${name}\n`, loadManifest: async () => assert.fail("unexpected manifest lookup") }),
 					(error: unknown) => error instanceof ChecksumError
 				);
 			}
@@ -140,18 +137,16 @@ describe("LSP checksums", function () {
 
 		it("refuses a missing checksum from the first release that publishes them", async function () {
 			await assert.rejects(
-				verifyArchive({ tag: "v0.7.6", assetName: name, archivePath: file, checksumText: undefined, warn: () => undefined }),
+				verifyArchive({ tag: "v0.7.6", assetName: name, archivePath: file, checksumText: undefined, loadManifest: async () => assert.fail("unexpected manifest lookup") }),
 				/v0\.7\.6 publishes no checksum for clif-linux-amd64\.tar\.gz/
 			);
 		});
 
-		it("accepts a missing checksum before then, and says so", async function () {
-			const warnings: string[] = [];
-
-			await verifyArchive({ tag: "v0.7.5", assetName: name, archivePath: file, checksumText: undefined, warn: m => warnings.push(m) });
-
-			assert.strictEqual(warnings.length, 1);
-			assert.match(warnings[0], /v0\.7\.5 is older than 0\.7\.6/);
+		it("rejects older pins when neither checksum source exists", async function () {
+			await assert.rejects(
+				verifyArchive({ tag: "v0.7.5", assetName: name, archivePath: file, checksumText: undefined, loadManifest: async () => undefined }),
+				ChecksumError
+			);
 		});
 	});
 });

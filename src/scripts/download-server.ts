@@ -82,7 +82,7 @@ export async function bundleServer(target: string, version?: string): Promise<st
 				assetName,
 				archivePath,
 				checksumText: await fetchSmallText(`${url}.sha256`),
-				warn: message => console.warn("WARNING".padEnd(26), "=>", message),
+				loadManifest: () => fetchSmallText(new URL("checksums.txt", url).href),
 			});
 
 			// The checksum comes from the same release as the archive. This is what ties the
