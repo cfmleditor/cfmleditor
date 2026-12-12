@@ -2,6 +2,11 @@
 
 All notable changes to the CFML extension will be documented in this file.
 
+## [0.8.3] - 2026-12-12
+
+- Platform packages bundle CLIF 0.9.3. This release improves Wheels resolution, ColdBox route navigation, inline debugger values, file renames, SQL linting and component lookup performance.
+- The editor and packaging script verify every new CLIF download before extraction (#210). Older pins without an individual SHA-256 file require a matching entry in the release's checksums.txt. Choose a newer version if the release has neither.
+
 ## [0.8.2] - 2026-12-10
 
 - Platform builds now ship clif 0.9.2 (up from 0.9.1). Adds `textDocument/inlineValue` (live inline variable values while stopped at a debugger breakpoint), default framework routing presets (`coldbox`, `fw1`, `wheels`) and declarative HTTP route scanning (`Router.cfc`, Taffy `@taffy_uri`, native CFML REST), `workspace/willRenameFiles` refactoring for `.cfc`/`.cfm`/`.cfml` moves and renames, opt-in security lint rules (`XSS_UNESCAPED_OUTPUT`, `OPEN_REDIRECT_CFLOCATION`, `COMMAND_INJECTION_CFEXECUTE`, `PATH_TRAVERSAL_FILE_OP`, `WEAK_CRYPTO_HASH`), and Windows path/URI handling fixes.
