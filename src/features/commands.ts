@@ -1,6 +1,6 @@
-import { commands, TextDocument, Uri, window, workspace, WorkspaceConfiguration, TextEditor, TextEditorEdit, Position, CancellationTokenSource, env } from "vscode";
+import { commands, TextDocument, Uri, window, workspace, WorkspaceConfiguration, TextEditor, TextEditorEdit, Position, CancellationTokenSource, env, QuickPickItem } from "vscode";
 import { executeLspCommand, isLspRunning, showLspText } from "../lsp/cfmlLspClient";
-import { ServerCommand, serverCommandArguments } from "../lsp/serverCommands";
+import { DocDetail, DocSummary, ServerCommand, docPage, dottedNameAt, serverCommandArguments } from "../lsp/serverCommands";
 import { Component, getApplicationUri, getWebroot } from "../entities/component";
 import { UserFunction } from "../entities/userFunction";
 import CFDocsService from "../utils/cfdocs/cfDocsService";
@@ -276,4 +276,129 @@ export async function runServerCommand(command: ServerCommand): Promise<void> {
 	else if (command.started) {
 		void window.showInformationMessage(command.started);
 	}
+}
+
+/**
+ * Asks for a component's dot-path and opens the file the server resolves it
+ * to, through the workspace's mappings and resolvers: the same answer the
+ * server's own go-to-definition gives. The prompt starts with the selection, or
+ * the dotted name under the cursor. A path the server cannot resolve is
+ * reported by the server.
+ */
+export async function resolveComponentPath(): Promise<void> {
+	if (!isLspRunning()) {
+		void window.showWarningMessage("CFML: resolving a component path needs the language server. Enable cfml.lsp.enabled.");
+		return;
+	}
+
+	const editor = window.activeTextEditor;
+	let initial = "";
+	if (editor) {
+		const selected = editor.document.getText(editor.selection).trim();
+		const cursor = editor.selection.active;
+		initial = selected !== "" && !selected.includes("\n") ? selected : dottedNameAt(editor.document.lineAt(cursor.line).text, cursor.character);
+	}
+
+	const dotPath = await window.showInputBox({
+		title: "Resolve Component Path",
+		prompt: "A component's dot-path, as in createObject(\"component\", ...) or new",
+		value: initial,
+	});
+	if (!dotPath?.trim()) {
+		return;
+	}
+
+	const args: unknown[] = [dotPath.trim()];
+	if (editor) {
+		args.push(editor.document.uri.toString());
+	}
+
+	let resolved: string | undefined;
+	try {
+		resolved = await executeLspCommand<string>("cfmleditor.showComponentPath", args);
+	}
+	catch (e: unknown) {
+		void window.showErrorMessage(`CFML: ${e instanceof Error ? e.message : String(e)}`);
+		return;
+	}
+
+	if (resolved) {
+		await window.showTextDocument(Uri.file(resolved));
+	}
+}
+
+/**
+ * Searches the server's CFML documentation as the user types, and opens the
+ * chosen tag or function as a Markdown preview. The server answers from the
+ * docs built into it, the same ones its hover and signature help use, so the
+ * entry matches what the editor shows elsewhere.
+ */
+export async function searchDocs(): Promise<void> {
+	if (!isLspRunning()) {
+		void window.showWarningMessage("CFML: searching the documentation needs the language server. Enable cfml.lsp.enabled.");
+		return;
+	}
+
+	type Item = QuickPickItem & { entry: DocSummary };
+	const pick = window.createQuickPick<Item>();
+	pick.title = "Search CFML Documentation";
+	pick.placeholder = "A tag or function name, or words from its description";
+	pick.matchOnDescription = true;
+	pick.matchOnDetail = true;
+
+	// Answers can arrive out of order; only the latest query's is shown.
+	let latest = 0;
+	const search = async (query: string): Promise<void> => {
+		const seq = ++latest;
+		pick.busy = true;
+		try {
+			const found = await executeLspCommand<DocSummary[]>("cfmleditor.searchDocs", [query, "all", 50]) ?? [];
+			if (seq !== latest) {
+				return;
+			}
+			pick.items = found.map(entry => ({
+				label: entry.type === "tag" ? `<${entry.name}>` : `${entry.name}()`,
+				description: entry.type,
+				detail: entry.description,
+				entry,
+			}));
+		}
+		catch (e: unknown) {
+			if (seq === latest) {
+				void window.showErrorMessage(`CFML: ${e instanceof Error ? e.message : String(e)}`);
+			}
+		}
+		finally {
+			if (seq === latest) {
+				pick.busy = false;
+			}
+		}
+	};
+
+	const chosen = await new Promise<DocSummary | undefined>((resolve) => {
+		pick.onDidChangeValue(value => void search(value));
+		pick.onDidAccept(() => {
+			resolve(pick.selectedItems[0]?.entry);
+			pick.hide();
+		});
+		pick.onDidHide(() => {
+			resolve(undefined);
+			pick.dispose();
+		});
+		pick.show();
+		void search("");
+	});
+
+	if (!chosen) {
+		return;
+	}
+
+	const detail = await executeLspCommand<DocDetail | null>("cfmleditor.docEntry", [chosen.name, chosen.type]);
+	if (!detail) {
+		void window.showInformationMessage(`CFML: no documentation for ${chosen.name}.`);
+		return;
+	}
+
+	const doc = await workspace.openTextDocument({ language: "markdown", content: docPage(detail) });
+	await commands.executeCommand("markdown.showPreview", doc.uri);
 }

@@ -133,3 +133,60 @@ export function serverCommandArguments(command: ServerCommand, active: ActiveDoc
 			return active ? [active.uri, active.line] : undefined;
 	}
 }
+
+/**
+ * The dotted name around a column, such as `models.user.User` in
+ * `new models.user.User()`: a default for a prompt that asks for a component's
+ * dot-path. Dots at either end are dropped, so a cursor after `obj.` gives `obj`.
+ * @param line the line's text
+ * @param character the cursor's 0-based column
+ * @returns the name, or "" when the cursor is not on one
+ */
+export function dottedNameAt(line: string, character: number): string {
+	const part = /[\w$.]/;
+	let start = Math.min(Math.max(character, 0), line.length);
+	let end = start;
+
+	while (start > 0 && part.test(line[start - 1])) {
+		start--;
+	}
+	while (end < line.length && part.test(line[end])) {
+		end++;
+	}
+
+	return line.slice(start, end).replace(/^\.+|\.+$/g, "");
+}
+
+/** One entry of the server's clif.searchDocs answer. */
+export interface DocSummary {
+	readonly name: string;
+	/** "tag" or "function" */
+	readonly type: string;
+	readonly description: string;
+	readonly syntax?: string;
+}
+
+/** The server's clif.docEntry answer, as far as the extension reads it. */
+export interface DocDetail extends DocSummary {
+	/** The entry as the server's hover documents it. */
+	readonly markdown: string;
+}
+
+/**
+ * A doc entry as a page of its own. The server's Markdown is written for hover,
+ * where the name and syntax are already on screen, so the page puts them first.
+ * @param detail the server's clif.docEntry answer
+ * @returns the page's Markdown
+ */
+export function docPage(detail: DocDetail): string {
+	const title = detail.type === "tag" ? `<${detail.name}>` : `${detail.name}()`;
+	const parts = [`# ${title.replace(/[<>]/g, c => (c === "<" ? "&lt;" : "&gt;"))}`];
+
+	if (detail.syntax) {
+		parts.push("```cfml\n" + detail.syntax + "\n```");
+	}
+
+	parts.push(detail.markdown);
+
+	return parts.join("\n\n");
+}

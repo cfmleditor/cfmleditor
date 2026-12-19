@@ -2,7 +2,7 @@ import * as assert from "assert";
 import * as fs from "fs";
 import * as path from "path";
 
-import { SERVER_COMMANDS, serverCommandArguments } from "../lsp/serverCommands";
+import { SERVER_COMMANDS, docPage, dottedNameAt, serverCommandArguments } from "../lsp/serverCommands";
 
 interface Pkg {
 	contributes: {
@@ -65,5 +65,51 @@ describe("Language server commands in the Command Palette", function () {
 		assert.deepStrictEqual(serverCommandArguments(byArgs("line"), active), ["file:///w/a.cfc", 7]);
 		assert.strictEqual(serverCommandArguments(byArgs("document"), undefined), undefined);
 		assert.strictEqual(serverCommandArguments(byArgs("line"), undefined), undefined);
+	});
+
+	// The two commands that prompt for their input are written out rather than
+	// tabled, so they are held to their declarations here.
+	it("declares the prompting commands, listed only while the server is enabled", function () {
+		const pkg = manifest();
+		const when = new Map(pkg.contributes.menus.commandPalette.map(m => [m.command, m.when ?? ""]));
+		for (const id of ["cfml.resolveComponentPath", "cfml.searchDocs"]) {
+			const d = pkg.contributes.commands.find(c => c.command === id);
+			assert.ok(d, `${id} is not declared`);
+			assert.strictEqual(d.category, "CFML", id);
+			assert.match(when.get(id) ?? "", /config\.cfml\.lsp\.enabled/, id);
+		}
+	});
+});
+
+describe("The dotted name under the cursor", function () {
+	const line = "obj = new models.user.User(id);";
+
+	it("takes the whole dot-path wherever the cursor is in it", function () {
+		for (const col of [10, 16, 17, 22, 26]) {
+			assert.strictEqual(dottedNameAt(line, col), "models.user.User", `column ${col}`);
+		}
+	});
+
+	it("drops a trailing dot, as when the cursor follows one", function () {
+		assert.strictEqual(dottedNameAt("x = obj.", 8), "obj");
+	});
+
+	it("is empty off a name, and at either end of the line", function () {
+		assert.strictEqual(dottedNameAt(line, 5), "");
+		assert.strictEqual(dottedNameAt("", 0), "");
+		assert.strictEqual(dottedNameAt("a.b", 99), "a.b");
+		assert.strictEqual(dottedNameAt("a.b", -3), "a.b");
+	});
+});
+
+describe("A documentation page", function () {
+	it("heads the hover text with the entry's name and syntax", function () {
+		const page = docPage({ name: "arrayAppend", type: "function", description: "", syntax: "arrayAppend(array, value)", markdown: "Appends." });
+		assert.strictEqual(page, "# arrayAppend()\n\n```cfml\narrayAppend(array, value)\n```\n\nAppends.");
+	});
+
+	it("writes a tag's angle brackets so Markdown shows them", function () {
+		const page = docPage({ name: "cfquery", type: "tag", description: "", markdown: "Runs SQL." });
+		assert.strictEqual(page, "# &lt;cfquery&gt;\n\nRuns SQL.");
 	});
 });
