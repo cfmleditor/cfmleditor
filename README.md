@@ -195,6 +195,8 @@ With the language server enabled (`cfml.lsp.enabled`), these run its commands:
 - Show What the Server Indexed for This File, Show Mappings and Component Resolvers, Show Language Server Status (written to the CFML LSP output)
 - Reindex Workspace, Scan Workspace for Parse Errors
 - Write Unresolved Calls Report, Write Lint Report, Export Dependency Graph of This File
+- Resolve Component Path…: asks for a dot-path (the selection or the name under the cursor to start with) and opens the file the server resolves it to
+- Search CFML Documentation…: searches the server's tag and function docs as you type and opens the chosen entry as a Markdown preview
 - Restart Language Server, Show Language Server Output, Open Language Server Crash Log
 
 ## Known Issues/Limitations

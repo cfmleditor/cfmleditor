@@ -986,6 +986,16 @@
 				"title": "Export Dependency Graph of This File"
 			},
 			{
+				"command": "cfml.resolveComponentPath",
+				"category": "CFML",
+				"title": "Resolve Component Path…"
+			},
+			{
+				"command": "cfml.searchDocs",
+				"category": "CFML",
+				"title": "Search CFML Documentation…"
+			},
+			{
 				"command": "cfml.restartLspServer",
 				"category": "CFML",
 				"title": "Restart Language Server"
@@ -1080,6 +1090,14 @@
 				{
 					"command": "cfml.exportDependencies",
 					"when": "config.cfml.lsp.enabled && editorLangId =~ /^(cfml|cfs)$/"
+				},
+				{
+					"command": "cfml.resolveComponentPath",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.searchDocs",
+					"when": "config.cfml.lsp.enabled"
 				}
 			]
 		},

@@ -8,7 +8,7 @@ import { COMPONENT_FILE_GLOB } from "./entities/component";
 import { decreasingIndentingTags, goToMatchingTag, nonIndentingTags } from "./entities/tag";
 import { cacheComponentFromDocument, clearCachedComponent, removeApplicationVariables, cacheComponentFromUri, cacheApplicationFromDocument, hasComponent } from "./features/cachedEntities";
 import CFMLDocumentColorProvider from "./features/colorProvider";
-import { foldAllFunctions, showApplicationDocument, refreshGlobalDefinitionCache, refreshWorkspaceDefinitionCache, insertSnippet, copyPackage, generateCodeMap, showCodeMapStats, runServerCommand } from "./features/commands";
+import { foldAllFunctions, showApplicationDocument, refreshGlobalDefinitionCache, refreshWorkspaceDefinitionCache, insertSnippet, copyPackage, generateCodeMap, showCodeMapStats, runServerCommand, resolveComponentPath, searchDocs } from "./features/commands";
 import { SERVER_COMMANDS } from "./lsp/serverCommands";
 import { cfmlCommentRules, toggleBlockComment, toggleLineComment } from "./features/comment";
 import CFMLCompletionItemProvider from "./features/completionItemProvider";
@@ -346,6 +346,12 @@ export async function activate(context: ExtensionContext): Promise<api> {
 	}));
 	context.subscriptions.push(commands.registerCommand("cfml.showCodeMapStats", () => {
 		void showCodeMapStats();
+	}));
+	context.subscriptions.push(commands.registerCommand("cfml.resolveComponentPath", () => {
+		void resolveComponentPath();
+	}));
+	context.subscriptions.push(commands.registerCommand("cfml.searchDocs", () => {
+		void searchDocs();
 	}));
 	for (const command of SERVER_COMMANDS) {
 		context.subscriptions.push(commands.registerCommand(command.id, () => {
