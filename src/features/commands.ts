@@ -1,5 +1,6 @@
 import { commands, TextDocument, Uri, window, workspace, WorkspaceConfiguration, TextEditor, TextEditorEdit, Position, CancellationTokenSource, env } from "vscode";
-import { executeLspCommand, isLspRunning } from "../lsp/cfmlLspClient";
+import { executeLspCommand, isLspRunning, showLspText } from "../lsp/cfmlLspClient";
+import { ServerCommand, serverCommandArguments } from "../lsp/serverCommands";
 import { Component, getApplicationUri, getWebroot } from "../entities/component";
 import { UserFunction } from "../entities/userFunction";
 import CFDocsService from "../utils/cfdocs/cfDocsService";
@@ -236,4 +237,43 @@ export async function showCodeMapStats(): Promise<void> {
 	}
 
 	await executeLspCommand("cfmleditor.showCodeMapStats", [{}]);
+}
+
+/**
+ * Runs one of the language server's commands from the Command Palette.
+ *
+ * The server reports most of them itself, with a notification or by opening
+ * what it wrote; a text answer is also kept in the CFML LSP output channel. A
+ * command the server refuses says why, rather than nothing happening.
+ * @param command the command, from SERVER_COMMANDS
+ */
+export async function runServerCommand(command: ServerCommand): Promise<void> {
+	if (!isLspRunning()) {
+		void window.showWarningMessage(`CFML: \u201c${command.title}\u201d needs the language server. Enable cfml.lsp.enabled.`);
+		return;
+	}
+
+	const editor = window.activeTextEditor;
+	const active = editor ? { uri: editor.document.uri.toString(), line: editor.selection.active.line } : undefined;
+	const args = serverCommandArguments(command, active);
+	if (!args) {
+		void window.showWarningMessage(`CFML: \u201c${command.title}\u201d needs an open CFML file.`);
+		return;
+	}
+
+	let result: unknown;
+	try {
+		result = await executeLspCommand<unknown>(command.server, args);
+	}
+	catch (e: unknown) {
+		void window.showErrorMessage(`CFML: ${e instanceof Error ? e.message : String(e)}`);
+		return;
+	}
+
+	if (command.showsText && typeof result === "string" && result !== "") {
+		showLspText(command.title, result);
+	}
+	else if (command.started) {
+		void window.showInformationMessage(command.started);
+	}
 }

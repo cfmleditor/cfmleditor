@@ -2,6 +2,10 @@
 
 All notable changes to the CFML extension will be documented in this file.
 
+## [Unreleased]
+
+- The language server's own commands are in the Command Palette (category CFML), shown while `cfml.lsp.enabled` is on: Explain Call Resolution on This Line, Show What the Server Indexed for This File, Show Mappings and Component Resolvers, Show Language Server Status, Reindex Workspace, Scan Workspace for Parse Errors, Write Unresolved Calls Report, Write Lint Report and Export Dependency Graph of This File. The client registered them already, but VS Code lists only commands an extension declares, so they could be reached only as code actions or not at all. A text answer also goes to the CFML LSP output channel, since a notification folds it to a line or two.
+
 ## [0.8.3] - 2026-12-12
 
 - Platform packages bundle CLIF 0.9.3. This release improves Wheels resolution, ColdBox route navigation, inline debugger values, file renames, SQL linting and component lookup performance.

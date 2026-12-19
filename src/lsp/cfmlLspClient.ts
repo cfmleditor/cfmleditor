@@ -647,6 +647,19 @@ export async function restartLspClient(context: ExtensionContext): Promise<void>
 }
 
 /**
+ * Writes a server command's text answer to the CFML LSP output channel and
+ * shows it. A notification folds a long answer to a line or two; the channel
+ * keeps all of it, in a fixed-width font.
+ * @param title what the text answers, written above it
+ * @param text the server's answer
+ */
+export function showLspText(title: string, text: string): void {
+	const channel = ensureOutputChannel();
+	channel.info(`${title}\n${text}`);
+	channel.show(true);
+}
+
+/**
  * Reveals the CFML LSP output channel.
  */
 export function showLspOutput(): void {

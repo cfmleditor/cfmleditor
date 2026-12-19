@@ -188,6 +188,15 @@ Used in [Command Palette](https://code.visualstudio.com/docs/getstarted/userinte
 - Open CFML engine docs page
 - Fold all functions in active editor
 
+With the language server enabled (`cfml.lsp.enabled`), these run its commands:
+
+- Generate Code Map, Show Code Map Statistics
+- Explain Call Resolution on This Line: the steps that resolved, or failed to resolve, each call on the cursor's line
+- Show What the Server Indexed for This File, Show Mappings and Component Resolvers, Show Language Server Status (written to the CFML LSP output)
+- Reindex Workspace, Scan Workspace for Parse Errors
+- Write Unresolved Calls Report, Write Lint Report, Export Dependency Graph of This File
+- Restart Language Server, Show Language Server Output, Open Language Server Crash Log
+
 ## Known Issues/Limitations
 
 1. Initial indexing can be a lengthy process depending on how many components you have and your hardware specifications. During this time, some features will be unavailable and the editor may be sluggish.

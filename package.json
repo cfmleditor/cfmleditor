@@ -941,6 +941,51 @@
 				"title": "Show Code Map Statistics"
 			},
 			{
+				"command": "cfml.explainCall",
+				"category": "CFML",
+				"title": "Explain Call Resolution on This Line"
+			},
+			{
+				"command": "cfml.showFileIndex",
+				"category": "CFML",
+				"title": "Show What the Server Indexed for This File"
+			},
+			{
+				"command": "cfml.showResolvers",
+				"category": "CFML",
+				"title": "Show Mappings and Component Resolvers"
+			},
+			{
+				"command": "cfml.showServerStatus",
+				"category": "CFML",
+				"title": "Show Language Server Status"
+			},
+			{
+				"command": "cfml.reindexWorkspace",
+				"category": "CFML",
+				"title": "Reindex Workspace"
+			},
+			{
+				"command": "cfml.scanWorkspace",
+				"category": "CFML",
+				"title": "Scan Workspace for Parse Errors"
+			},
+			{
+				"command": "cfml.exportUnresolved",
+				"category": "CFML",
+				"title": "Write Unresolved Calls Report"
+			},
+			{
+				"command": "cfml.exportLint",
+				"category": "CFML",
+				"title": "Write Lint Report"
+			},
+			{
+				"command": "cfml.exportDependencies",
+				"category": "CFML",
+				"title": "Export Dependency Graph of This File"
+			},
+			{
 				"command": "cfml.restartLspServer",
 				"category": "CFML",
 				"title": "Restart Language Server"
@@ -999,6 +1044,42 @@
 				{
 					"command": "cfml.foldAllFunctions",
 					"when": "editorLangId == cfml"
+				},
+				{
+					"command": "cfml.explainCall",
+					"when": "config.cfml.lsp.enabled && editorLangId =~ /^(cfml|cfs)$/"
+				},
+				{
+					"command": "cfml.showFileIndex",
+					"when": "config.cfml.lsp.enabled && editorLangId =~ /^(cfml|cfs)$/"
+				},
+				{
+					"command": "cfml.showResolvers",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.showServerStatus",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.reindexWorkspace",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.scanWorkspace",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.exportUnresolved",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.exportLint",
+					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.exportDependencies",
+					"when": "config.cfml.lsp.enabled && editorLangId =~ /^(cfml|cfs)$/"
 				}
 			]
 		},
