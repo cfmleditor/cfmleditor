@@ -72,11 +72,13 @@ so it is most of a platform package's ~37 MB.
 - The release workflow builds and checks all seven packages before publishing.
   Each destination uses the VSIX files from that workflow run. The run summary
   shows their SHA-256 checksums, which are also attached to GitHub releases.
-  Publishing a stable GitHub release attaches the packages and sends them to the
-  VS Marketplace using the `VSCE_PAT` repository secret. A GitHub prerelease
-  attaches the packages to GitHub only. **Run workflow** defaults to packaging
-  and verification. Choose the destinations explicitly when publishing from a
-  manual run. Open VSX is available on manual runs using `OVSX_PAT`.
+  To release, merge the version bump, then push a `release/<version>` tag on that commit:
+  the workflow sends the packages to the VS Marketplace (`VSCE_PAT`) and Open VSX
+  (`OVSX_PAT`), then creates the GitHub release with them attached. Do not create the
+  release by hand: releases are immutable, so nothing can be attached to one once it is
+  published. **Run workflow** defaults to packaging and verification; choose the
+  destinations explicitly when publishing from a manual run, and publish to GitHub only,
+  marked as a pre-release, for a pre-release.
   The universal package is the
   fallback the Marketplace serves to platforms with no package of their own —
   armhf, alpine, web — and it downloads a server on demand.
