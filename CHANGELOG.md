@@ -4,6 +4,10 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-20
+
+- Platform packages bundle CLIF 0.9.7 (up from 0.9.3). It fixes hangs, crashes and memory growth in the language server, speeds up long functions and badly broken files, adds framework route completion and settings and symbols support for ColdBox and Wheels, and adds opt-in CSRF and security lint rules. See the [CLIF changelog](https://github.com/cfmleditor/clif/blob/main/CHANGELOG.md).
+
 - Two more of the server's commands in the Command Palette, each asking for its input: **Resolve Component Path…** opens the file a dot-path resolves to through the workspace's mappings and resolvers, starting from the selection or the dotted name under the cursor; **Search CFML Documentation…** searches the server's built-in tag and function docs as you type and opens the chosen entry as a Markdown preview.
 - The language server's own commands are in the Command Palette (category CFML), shown while `cfml.lsp.enabled` is on: Explain Call Resolution on This Line, Show What the Server Indexed for This File, Show Mappings and Component Resolvers, Show Language Server Status, Reindex Workspace, Scan Workspace for Parse Errors, Write Unresolved Calls Report, Write Lint Report and Export Dependency Graph of This File. The client registered them already, but VS Code lists only commands an extension declares, so they could be reached only as code actions or not at all. A text answer also goes to the CFML LSP output channel, since a notification folds it to a line or two.
 
