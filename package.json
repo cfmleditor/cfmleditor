@@ -1009,9 +1009,67 @@
 				"command": "cfml.openLspCrashLog",
 				"category": "CFML",
 				"title": "Open Language Server Crash Log"
+			},
+			{
+				"command": "cfml.debug.dump",
+				"category": "CFML",
+				"title": "Dump Variable",
+				"enablement": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
+			},
+			{
+				"command": "cfml.debug.dumpAsJSON",
+				"category": "CFML",
+				"title": "Dump Variable as JSON",
+				"enablement": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
+			},
+			{
+				"command": "cfml.debug.getMetadata",
+				"category": "CFML",
+				"title": "Get Metadata",
+				"enablement": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
+			},
+			{
+				"command": "cfml.debug.getApplicationSettings",
+				"category": "CFML",
+				"title": "Get Application Settings",
+				"enablement": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
+			},
+			{
+				"command": "cfml.debug.openSourceFile",
+				"category": "CFML",
+				"title": "Open Defining File",
+				"enablement": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
+			},
+			{
+				"command": "cfml.debug.showBreakpointBindings",
+				"category": "CFML",
+				"title": "Show Breakpoint Bindings",
+				"enablement": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
 			}
 		],
 		"menus": {
+			"debug/variables/context": [
+				{
+					"when": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)",
+					"command": "cfml.debug.dump"
+				},
+				{
+					"when": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)",
+					"command": "cfml.debug.dumpAsJSON"
+				},
+				{
+					"when": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)",
+					"command": "cfml.debug.getMetadata"
+				},
+				{
+					"when": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)",
+					"command": "cfml.debug.getApplicationSettings"
+				},
+				{
+					"when": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)",
+					"command": "cfml.debug.openSourceFile"
+				}
+			],
 			"editor/title/context": [
 				{
 					"command": "cfml.copyPackage",
@@ -1098,6 +1156,30 @@
 				{
 					"command": "cfml.searchDocs",
 					"when": "config.cfml.lsp.enabled"
+				},
+				{
+					"command": "cfml.debug.dump",
+					"when": "false"
+				},
+				{
+					"command": "cfml.debug.dumpAsJSON",
+					"when": "false"
+				},
+				{
+					"command": "cfml.debug.getMetadata",
+					"when": "false"
+				},
+				{
+					"command": "cfml.debug.getApplicationSettings",
+					"when": "false"
+				},
+				{
+					"command": "cfml.debug.openSourceFile",
+					"when": "false"
+				},
+				{
+					"command": "cfml.debug.showBreakpointBindings",
+					"when": "debugType == 'cfml' && (config.cfml.engine.name == 'lucee' || cfml.debugLuceeActive)"
 				}
 			]
 		},

@@ -1,6 +1,12 @@
 import * as assert from "assert";
 
 import { ADAPTER_ARGS, DEBUG_TYPE, adapterArgs, resolveAttach } from "../lsp/debugConfig";
+import {
+	findEvaluatableExpression,
+	formatBreakpointBindings,
+	formatDebugJson,
+	isLuceeSessionConfig,
+} from "../lsp/debugHelpers";
 
 describe("CFML debug configuration", function () {
 	it("fills in an empty configuration as an attach, leaving host and port to clif", function () {
@@ -67,5 +73,81 @@ describe("CFML debug configuration", function () {
 		assert.deepStrictEqual(adapterArgs({ host: "::1", port: 10000 }), ["debug", "--dap", "--connect", "[::1]:10000"]);
 		assert.deepStrictEqual(adapterArgs({ cfmlEngine: "lucee", host: "::1", port: 10000 }), ["debug", "--dap", "--engine", "lucee", "--connect", "[::1]:10000"]);
 		assert.deepStrictEqual(adapterArgs({ cfmlEngine: "lucee" }), ["debug", "--dap", "--engine", "lucee"]);
+	});
+});
+
+describe("CFML debug helpers", function () {
+	it("extracts dotted expressions up to the hovered segment", function () {
+		const line = "var x = local.user.firstName;";
+		assert.deepStrictEqual(findEvaluatableExpression(line, line.indexOf("local") + 1), {
+			start: 8,
+			end: 13,
+			expression: "local",
+		});
+		assert.deepStrictEqual(findEvaluatableExpression(line, line.indexOf("user") + 1), {
+			start: 8,
+			end: 18,
+			expression: "local.user",
+		});
+		assert.deepStrictEqual(findEvaluatableExpression(line, line.indexOf("firstName") + 2), {
+			start: 8,
+			end: 28,
+			expression: "local.user.firstName",
+		});
+	});
+
+	it("extracts bracketed and quoted key lookups", function () {
+		const line = "writeOutput(local['user'][\"first\"].name);";
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("user") + 1)?.expression, "local['user']");
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("first") + 1)?.expression, "local['user'][\"first\"]");
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("name") + 1)?.expression, "local['user'][\"first\"].name");
+	});
+
+	it("skips keywords, string literals, and direct calls", function () {
+		const line = "return local.user.getName('hello');";
+		assert.strictEqual(findEvaluatableExpression(line, 1), undefined);
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("getName") + 1), undefined);
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("hello") + 1), undefined);
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("user") + 1)?.expression, "local.user");
+	});
+
+	it("stops cleanly at CFML # delimiters", function () {
+		const line = "<cfoutput>#rc.items[1].title#</cfoutput>";
+		assert.strictEqual(findEvaluatableExpression(line, line.indexOf("title") + 1)?.expression, "rc.items[1].title");
+	});
+
+	it("formats valid and invalid JSON debug payloads", function () {
+		const ok = formatDebugJson("{\"a\":1}");
+		assert.strictEqual(ok.isJson, true);
+		assert.strictEqual(ok.text, "{\n    \"a\": 1\n}");
+
+		const bad = formatDebugJson("not json");
+		assert.strictEqual(bad.isJson, false);
+		assert.match(bad.text, /Failed to parse/);
+	});
+
+	it("formats Lucee breakpoint bindings deterministically", function () {
+		const out = formatBreakpointBindings({
+			breakpoints: [
+				["/b.cfm", "/app/b.cfm"],
+				["/a.cfm", "/app/a.cfm"],
+			],
+			pathTransforms: ["/local -> /app"],
+			canonicalFilenames: ["/app/z.cfm", "/app/a.cfm"],
+		});
+		assert.ok(out.indexOf("/a.cfm") < out.indexOf("/b.cfm"));
+		assert.ok(out.includes("/local -> /app"));
+		assert.ok(out.indexOf("/app/a.cfm") < out.indexOf("/app/z.cfm"));
+
+		const empty = formatBreakpointBindings({});
+		assert.ok(empty.includes("<<none>>"));
+	});
+
+	it("identifies Lucee session configurations", function () {
+		assert.strictEqual(isLuceeSessionConfig({ cfmlEngine: "lucee" }), true);
+		assert.strictEqual(isLuceeSessionConfig({ cfmlEngine: "Lucee" }), true);
+		assert.strictEqual(isLuceeSessionConfig({ cfmlEngine: "adobe" }), false);
+		assert.strictEqual(isLuceeSessionConfig({}), false);
+		assert.strictEqual(isLuceeSessionConfig(undefined), false);
 	});
 });
