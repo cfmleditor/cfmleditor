@@ -4,6 +4,12 @@ All notable changes to the CFML extension will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-28
+
+- Platform packages bundle CLIF 0.9.11 (up from 0.9.7). It removes the deprecated external CFLint/hybrid engines in favor of built-in native rules (with full `.cflintrc` rule parameter support and new unscoped-variable lint rules), adds hover descriptions for variables, components, named arguments, and built-in value methods, expands completion (inherited methods, chained calls, struct keys, include paths, component names, and script tag attributes), improves find-references, rename, call hierarchy, formatting, debugger, MCP server, and code map accuracy and performance, and hardens daemon session isolation and memory/CPU usage. See the [CLIF changelog](https://github.com/cfmleditor/clif/blob/main/CHANGELOG.md).
+- Added debugger hover expression evaluation and Lucee debug commands (#216).
+- Release workflow now triggers from `release/*` tags and creates the GitHub Release with verified platform packages and SHA-256 checksums (#215).
+
 ## [0.8.4] - 2026-12-20
 
 - Platform packages bundle CLIF 0.9.7 (up from 0.9.3). It fixes hangs, crashes and memory growth in the language server, speeds up long functions and badly broken files, adds framework route completion and settings and symbols support for ColdBox and Wheels, and adds opt-in CSRF and security lint rules. See the [CLIF changelog](https://github.com/cfmleditor/clif/blob/main/CHANGELOG.md).
